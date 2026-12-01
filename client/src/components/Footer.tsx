@@ -24,13 +24,13 @@ export const Footer: React.FC = () => {
 
         {/* Roles Quick Access */}
         <div>
-          <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-3">Demo Credentials</h4>
+          <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-3">Evaluator Demo Accounts</h4>
           <ul className="space-y-1.5 text-xs">
             <li><span className="text-emerald-400 font-semibold">Donor:</span> donor@sharebite.demo</li>
             <li><span className="text-teal-400 font-semibold">NGO:</span> ngo@sharebite.demo</li>
             <li><span className="text-amber-400 font-semibold">Volunteer:</span> volunteer@sharebite.demo</li>
-            <li><span className="text-rose-400 font-semibold">Admin:</span> admin@sharebite.demo</li>
-            <li className="text-[11px] text-slate-500 pt-1">Default Password: <code>Password123!</code></li>
+            <li className="text-[11px] text-slate-500 pt-1">Fictional Demo Password: <code>Password123!</code></li>
+            <li className="text-[10px] text-slate-500">Admin access is restricted in public builds.</li>
           </ul>
         </div>
 
@@ -39,9 +39,9 @@ export const Footer: React.FC = () => {
           <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-3">Architecture</h4>
           <ul className="space-y-1 text-xs text-slate-400">
             <li>• Java 21 / Spring Boot 3.3.4</li>
-            <li>• MongoDB 7.0 + Atomic findAndModify</li>
+            <li>• MongoDB + Atomic findAndModify</li>
             <li>• JWT &amp; BCrypt Password Hashing</li>
-            <li>• Leaflet &amp; CartoDB Dark Matter</li>
+            <li>• Leaflet &amp; OpenStreetMap Tiles</li>
             <li>• Deterministic Geospatial Scoring</li>
             <li>• Single-Use SHA-256 QR Handover</li>
           </ul>

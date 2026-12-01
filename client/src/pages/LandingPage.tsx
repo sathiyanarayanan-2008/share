@@ -48,7 +48,7 @@ export const LandingPage: React.FC = () => {
           console.warn('Could not load organisations', err);
           return { data: [] };
         });
-        const anaRes = await api.get('/admin/analytics').catch(() => ({
+        const anaRes = await api.get('/donations/public/analytics').catch(() => ({
           data: {
             totalDonations: 6,
             activeListings: 3,
@@ -169,7 +169,7 @@ export const LandingPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {/* DONOR CARD */}
           <div className="card-3d rounded-2xl p-5 flex flex-col justify-between border-slate-700/60 hover:border-emerald-500/40">
             <div>
@@ -250,34 +250,6 @@ export const LandingPage: React.FC = () => {
               className="mt-5 w-full py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-navy-950 flex items-center justify-center gap-1.5 transition-colors shadow-md"
             >
               <span>Launch Courier View</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* ADMIN CARD */}
-          <div className="card-3d rounded-2xl p-5 flex flex-col justify-between border-slate-700/60 hover:border-rose-500/40">
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-3 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/30">
-                  <Shield className="w-6 h-6" />
-                </div>
-                <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800">
-                  Role: ADMIN
-                </span>
-              </div>
-              <h3 className="text-base font-bold text-white">Administrator</h3>
-              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                Platform oversight. Verify organisation registration numbers, review flagged food safety reports, inspect audit trail.
-              </p>
-              <div className="mt-3 p-2 rounded-lg bg-navy-950 text-[11px] text-slate-400 font-mono">
-                <code>admin@sharebite.demo</code>
-              </div>
-            </div>
-            <button
-              onClick={() => handleDemoLaunch('ADMIN', '/admin')}
-              className="mt-5 w-full py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center gap-1.5 transition-colors shadow-md"
-            >
-              <span>Launch Admin Desk</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

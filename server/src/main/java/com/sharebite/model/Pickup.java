@@ -1,6 +1,7 @@
 package com.sharebite.model;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -10,14 +11,18 @@ public class Pickup {
     @Id
     private String id;
 
+    @Indexed
     private String claimId;
 
+    @Indexed
     private String donationId;
 
+    @Indexed
     private String volunteerId;
 
     private String volunteerName;
 
+    @Indexed
     private PickupStatus status = PickupStatus.ASSIGNED;
 
     private Instant pickupTime;

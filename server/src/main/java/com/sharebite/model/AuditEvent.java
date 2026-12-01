@@ -1,6 +1,7 @@
 package com.sharebite.model;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -18,10 +19,12 @@ public class AuditEvent {
 
     private String entityType; // DONATION, CLAIM, PICKUP, ORGANISATION, USER
 
+    @Indexed
     private String entityId;
 
     private String action; // CREATED, UPDATED, RESERVED, CANCELLED, PICKED_UP, DELIVERED, VERIFIED, REJECTED, REPORTED
 
+    @Indexed
     private Instant timestamp = Instant.now();
 
     private String details;

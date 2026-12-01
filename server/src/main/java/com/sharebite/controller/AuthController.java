@@ -5,16 +5,16 @@ import com.sharebite.dto.AuthRequest;
 import com.sharebite.dto.AuthResponse;
 import com.sharebite.dto.RegisterRequest;
 import com.sharebite.exception.ResourceNotFoundException;
+import com.sharebite.exception.UnauthorizedException;
 import com.sharebite.model.Role;
 import com.sharebite.model.User;
 import com.sharebite.repository.UserRepository;
 import com.sharebite.service.AuthService;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -23,6 +23,15 @@ public class AuthController {
     private final AuthService authService;
     private final UserRepository userRepository;
     private final JwtUtil jwtUtil;
+
+    @Value("${sharebite.demo.password:Password123!}")
+    private String demoPassword;
+
+    @Value("${sharebite.demo.allow-admin-login:false}")
+    private boolean allowAdminDemoLogin;
+
+    @Value("${sharebite.admin.seed-password:}")
+    private String adminSeedPassword;
 
     public AuthController(AuthService authService, UserRepository userRepository, JwtUtil jwtUtil) {
         this.authService = authService;
@@ -61,19 +70,22 @@ public class AuthController {
         switch (role.toUpperCase()) {
             case "DONOR" -> {
                 email = "donor@sharebite.demo";
-                password = "Password123!";
+                password = demoPassword;
             }
             case "NGO" -> {
                 email = "ngo@sharebite.demo";
-                password = "Password123!";
+                password = demoPassword;
             }
             case "VOLUNTEER" -> {
                 email = "volunteer@sharebite.demo";
-                password = "Password123!";
+                password = demoPassword;
             }
             case "ADMIN" -> {
+                if (!allowAdminDemoLogin || adminSeedPassword == null || adminSeedPassword.isBlank()) {
+                    throw new UnauthorizedException("Administrator demo access is disabled in public deployments.");
+                }
                 email = "admin@sharebite.demo";
-                password = "Password123!";
+                password = adminSeedPassword;
             }
             default -> throw new IllegalArgumentException("Unknown role for demo login: " + role);
         }

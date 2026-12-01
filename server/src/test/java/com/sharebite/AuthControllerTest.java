@@ -102,4 +102,19 @@ class AuthControllerTest {
         assertThrows(BadRequestException.class, () -> authService.register(request));
         verify(userRepository, never()).save(any(User.class));
     }
+
+    @Test
+    @DisplayName("Public registration rejects ADMIN role escalation with UnauthorizedException")
+    void testAdminSelfRegistrationRejected() {
+        when(userRepository.existsByEmail("attacker@test.com")).thenReturn(false);
+
+        RegisterRequest request = new RegisterRequest();
+        request.setName("Escalation Attempt");
+        request.setEmail("attacker@test.com");
+        request.setPassword("Password123!");
+        request.setRole(Role.ADMIN);
+
+        assertThrows(UnauthorizedException.class, () -> authService.register(request));
+        verify(userRepository, never()).save(any(User.class));
+    }
 }

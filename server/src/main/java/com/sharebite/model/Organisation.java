@@ -1,6 +1,7 @@
 package com.sharebite.model;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -12,12 +13,14 @@ public class Organisation {
 
     private String name;
 
+    @Indexed
     private String type; // SHELTER, FOOD_BANK, COMMUNITY_KITCHEN, CHARITY, SOUP_KITCHEN, RESTAURANT_DONOR, etc.
 
     private String address;
 
     private GeoCoordinates geoCoordinates;
 
+    @Indexed
     private VerificationStatus verificationStatus = VerificationStatus.PENDING;
 
     private Integer capacity; // Servings pickup capacity per run

@@ -157,13 +157,6 @@ export const Navbar: React.FC = () => {
                   <Truck className="w-3.5 h-3.5 text-amber-400" />
                   <span>Volunteer (Courier)</span>
                 </button>
-                <button
-                  onClick={() => handleQuickRoleSwitch('ADMIN')}
-                  className="w-full text-left px-3 py-2 text-xs font-medium text-slate-300 hover:bg-navy-800 hover:text-white flex items-center gap-2"
-                >
-                  <Shield className="w-3.5 h-3.5 text-rose-400" />
-                  <span>System Administrator</span>
-                </button>
               </div>
             </div>
 

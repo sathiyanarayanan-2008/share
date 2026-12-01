@@ -1,6 +1,7 @@
 package com.sharebite.model;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -10,12 +11,15 @@ public class Claim {
     @Id
     private String id;
 
+    @Indexed
     private String donationId;
 
+    @Indexed
     private String ngoId;
 
     private String ngoName;
 
+    @Indexed
     private ClaimStatus status = ClaimStatus.RESERVED;
 
     private Instant reservedAt = Instant.now();

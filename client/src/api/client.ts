@@ -1,10 +1,20 @@
 import axios from 'axios';
 
-// Dynamically use cloud production backend URL if configured (e.g. on Vercel/Cloudflare Pages),
+// Dynamically use cloud production backend URL if configured (e.g. on Vercel/Render),
 // or default to relative '/api' which Vite proxies locally
 const env = (import.meta as any).env || {};
-const rawBaseUrl: string = env.VITE_API_URL || env.VITE_API_BASE_URL || '/api';
-const baseURL = rawBaseUrl.endsWith('/api') ? rawBaseUrl : `${rawBaseUrl.replace(/\/+$/, '')}/api`;
+const rawEnvUrl: string = (env.VITE_API_URL || env.VITE_API_BASE_URL || '/api').trim();
+
+const normalizeBaseUrl = (url: string): string => {
+  if (url === '/api' || url.startsWith('/')) {
+    return url.endsWith('/api') ? url : `${url.replace(/\/+$/, '')}/api`;
+  }
+  const withProtocol = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+  const trimmed = withProtocol.replace(/\/+$/, '');
+  return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
+};
+
+const baseURL = normalizeBaseUrl(rawEnvUrl);
 
 const api = axios.create({
   baseURL,

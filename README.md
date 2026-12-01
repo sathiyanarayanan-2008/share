@@ -1,19 +1,31 @@
-# ShareBite: Production-Structured Food Rescue & Surplus Redistribution Platform
+# ShareBite: Smart Food Rescue & Surplus Redistribution Platform
 
-> **Round 2 Hackathon MVP Implementation**  
-> *A high-assurance, full-stack food rescue web application bridging commercial surplus food with verified NGOs, pantries, and community shelters.*
+> **Innovation India Hackathon – Round 2**  
+> *A full-stack, zero-cost food rescue infrastructure connecting commercial surplus kitchens with verified NGOs, community shelters, and volunteer couriers.*
 
 ---
 
-## 🚀 Mission & Key Highlights
+## 🎯 Problem Statement
 
-ShareBite delivers a genuinely runnable, production-structured food rescue solution that eliminates food waste while ensuring verified safety, cryptographic handover integrity, and concurrency-safe reservations.
+Every day, commercial caterers, bakeries, and restaurants discard tons of safe, edible surplus food due to missed coordination windows, fragmented communication, and liability fears, while nearby food banks and shelters struggle with unpredictable supply. Conventional ad-hoc messaging fails when two shelters attempt to claim the same batch simultaneously or when perishable food exceeds safe transport windows.
 
-- **Zero Race Conditions:** Atomic MongoDB `findAndModify` conditional reservations prevent duplicate claims when multiple NGOs attempt to reserve the same listing simultaneously.
-- **Deterministic Operational Logistics:** Algorithmic matching calculated via **Geographic Proximity (45% Haversine)**, **Capacity Alignment (30%)**, and **Pickup Window Urgency (25%)** with transparent mathematical explanations (no pseudo-AI/ML black boxes).
-- **Cryptographic Single-Use QR Handovers:** Short-lived tokens hashed server-side with **SHA-256** and immediately consumed/invalidated upon physical collection and delivery.
-- **Strict Food Safety Governance:** Disclaimers clarifying that the platform facilitates logistics without certifying food, coupled with mandatory storage declarations, preparation timestamps, allergen disclosures, and recipient acceptance inspection checklists.
-- **1-Click Hackathon Evaluator Access:** Switch between all 4 roles (**Donor, NGO, Volunteer, Admin**) with a single click right from the navigation bar.
+---
+
+## 💡 Novelty & Key Highlights
+
+- **Zero Race Conditions (Atomic Reservations):** MongoDB `findAndModify` conditional locking guarantees that concurrent NGO claims on the same food batch yield exactly one reservation and `409 Conflict` for duplicates.
+- **Deterministic Operational Matching:** Transparent mathematical scoring combining **Geographic Proximity (45% Haversine)**, **Capacity Alignment (30%)**, and **Pickup Window Urgency (25%)** with an interactive match-explainer breakdown.
+- **Cryptographic Single-Use QR Handovers:** Short-lived tokens hashed server-side with **SHA-256** and invalidated immediately upon physical collection and NGO delivery verification.
+- **Food Safety Governance (Facilitation, Not Certification):** Explicit disclaimers paired with mandatory donor preparation timestamps, allergen disclosures, storage temperature declarations, live Open-Meteo weather heat/rain alerts, and on-site NGO inspection checklists.
+- **Resilient Zero-Cost External API Layer:** Cached integration with **OpenStreetMap + Leaflet**, **Photon Komoot** geocoding, **OSRM** routing/ETA, and **Open-Meteo** weather alerts with automatic TTL caching and graceful offline fallbacks.
+
+---
+
+## ✨ Core Features
+
+- **Role-Based Dashboards:** Dedicated workspaces for **Donors**, **Verified NGOs**, **Volunteer Couriers**, and **System Administrators** secured by Spring Security + JWT + BCrypt.
+- **Interactive Surplus Radar Map:** Responsive Leaflet + OpenStreetMap interface with live HTTPS geolocation (with fallback presets), radius filtering (`All`, `2 km`, `5 km`, `10 km`, `20 km`), and detailed listing popups.
+- **Full Audit & Impact Analytics:** Real-time calculation of meals rescued, kilograms diverted from landfill, estimated $CO_2e$ avoided, and tamper-evident audit trails.
 
 ---
 
@@ -85,24 +97,25 @@ flowchart TD
 | **Backend** | Java 21, Spring Boot 3.3.4, Maven 3.9 | REST API, Business Logic, Security |
 | **Database** | MongoDB 7.0, Spring Data MongoDB | Document store, Atomic operations, Geospatial coords |
 | **Security** | Spring Security 6, JJWT 0.12.6, BCrypt | Role-Based Access Control, JWT Tokens, Password Hashing |
-| **Frontend** | React 18, Vite 5, TypeScript 5, Tailwind CSS | High-performance SPA with Dark Navy/Teal/Emerald 3D styling |
-| **Maps** | Leaflet 1.9, CartoDB Dark Matter | Interactive map visualization with custom SVG status pins |
-| **QR / Handover** | `qrcode.react`, SHA-256 MessageDigest | Single-use physical handover cryptographic verification |
+| **Frontend** | React 18, Vite 5, TypeScript 5, Tailwind CSS | Responsive SPA with Dark Navy/Teal/Emerald 3D styling |
+| **Maps** | Leaflet 1.9, React-Leaflet 4.2, OpenStreetMap | Interactive geospatial map with custom SVG markers & radius filters |
+| **QR / Handover** | `qrcode.react`, SHA-256 `MessageDigest` | Single-use physical handover cryptographic verification |
 | **Testing** | JUnit 5, Mockito, Vitest | Backend concurrency, permission, and frontend logistics tests |
 
 ---
 
-## 👥 Demo Personas & Pre-Configured Accounts
+## 👥 Evaluator Demo Accounts (Fictional Restricted Data)
 
-All accounts use the universal password: `Password123!`
+All fictional judge demo accounts share the password: `Password123!`
 
 | Role | Email | Organisation / Persona | Key Capabilities |
 | :--- | :--- | :--- | :--- |
-| **DONOR** | `donor@sharebite.demo` | GreenBite Gourmet Catering | Create listings, declare storage/temp, issue QR tokens |
-| **NGO** | `ngo@sharebite.demo` | Hope Community Food Pantry | View match scores, atomic reserve, accept safety terms |
-| **VOLUNTEER** | `volunteer@sharebite.demo` | Alex Rivera (Courier Fleet) | Accept pickup run, validate donor token, deliver to shelter |
-| **ADMIN** | `admin@sharebite.demo` | System Administrator | Verify pending NGOs, inspect audit logs, resolve reports |
-| **NGO (Pending)** | `shelter@sharebite.demo` | Downtown Haven Shelter | Demonstrates unverified state (cannot claim until approved) |
+| **DONOR** | `donor@sharebite.demo` | GreenBite Gourmet Catering (Demo) | Create listings, declare storage/temp, issue QR tokens |
+| **NGO** | `ngo@sharebite.demo` | Hope Community Food Pantry (Demo) | View match scores, atomic reserve, accept safety terms |
+| **VOLUNTEER** | `volunteer@sharebite.demo` | Alex Rivera (Courier Fleet Demo) | Accept pickup run, validate donor token, deliver to shelter |
+| **NGO (Pending)** | `shelter@sharebite.demo` | Downtown Haven Shelter (Demo) | Demonstrates pending verification guard (cannot claim until verified) |
+
+> **Security Note:** Public admin demo login is disabled by default (`ALLOW_ADMIN_DEMO=false`), and production administrator credentials are never stored in source control. Configure `ADMIN_SEED_PASSWORD` privately in your deployment environment if provisioning an initial admin account.
 
 ---
 
@@ -186,8 +199,8 @@ Test the complete lifecycle in under 3 minutes:
    - Switch to **NGO** tab: In **"My Active Claims"**, click **"Show Delivery QR Receipt"** (or click **"Confirm Receipt On-Site"**).
    - If using QR: Volunteer enters the delivery token to confirm.
    - Status transitions to `COMPLETED` / `FULFILLED`.
-6. **Step 6: Impact & Audit Log Updates**
-   - Switch to **Admin** tab: Observe the updated impact analytics (Total Meals Rescued +30, CO2e Avoided +33.7 kg) and view the complete audit trail in the **Audit Log** tab.
+6. **Step 6: Impact Analytics Updates**
+   - Return to the **Landing Page** (`/`) to observe the updated live public impact counters (`Meals Rescued`, `Diverted Surplus`, `Avoided CO2e`), or sign in with private administrator credentials to inspect `/admin` verification queues and tamper-evident audit logs.
 
 ---
 
@@ -198,6 +211,21 @@ Test the complete lifecycle in under 3 minutes:
 3. **Data Protection:** Passwords are hashed using standard BCrypt with cost factor 10. Private user details are protected behind JWT authentication and role-based route guards.
 4. **Single-Use Tokens:** Tokens are hashed with SHA-256 before database storage; tokens expire after 20 minutes and are wiped immediately upon verification.
 5. **Incident Reporting:** Anyone can submit an incident report (`SAFETY_VIOLATION`, `SPOILED_FOOD`, `NO_SHOW`), routed directly to the Admin Desk for resolution.
+
+---
+
+## ☁️ Production Cloud Deployment (Free Tier Stack)
+
+1. **Database — MongoDB Atlas (M0 Free Tier):**
+   - Create a free M0 cluster, add a database user, allow network access (`0.0.0.0/0` for Render dynamic IPs), and copy the `mongodb+srv://...` connection string with `/sharebite`.
+2. **Backend — Render (Docker Web Service):**
+   - Create a **Web Service** linked to this repository with Root Directory `server` (or use the root [`render.yaml`](render.yaml) Blueprint).
+   - Set environment variables: `MONGODB_URI`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS` (your Vercel URL), `SEED_DEMO_DATA=true`, `ALLOW_ADMIN_DEMO=false`, and optionally `ADMIN_SEED_PASSWORD` / `GEMINI_API_KEY`.
+   - Health check path: `/api/health`.
+3. **Frontend — Vercel (Vite Static App):**
+   - Import the repository on Vercel with **Root Directory** set to `client` (uses `client/vercel.json` for SPA refresh rewrites).
+   - Set Environment Variable `VITE_API_URL=https://<your-render-service>.onrender.com`.
+   - Deploy and copy the resulting `https://<your-app>.vercel.app` domain back into Render's `CORS_ALLOWED_ORIGINS`.
 
 ---
 

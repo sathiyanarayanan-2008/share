@@ -2,9 +2,11 @@ package com.sharebite.controller;
 
 import com.sharebite.dto.DonationCreateRequest;
 import com.sharebite.dto.DonationUpdateRequest;
+import com.sharebite.dto.ImpactAnalyticsDto;
 import com.sharebite.dto.MatchingResultDto;
 import com.sharebite.model.Donation;
 import com.sharebite.model.User;
+import com.sharebite.service.AdminService;
 import com.sharebite.service.DonationService;
 import com.sharebite.service.MatchingService;
 import jakarta.validation.Valid;
@@ -23,10 +25,17 @@ public class DonationController {
 
     private final DonationService donationService;
     private final MatchingService matchingService;
+    private final AdminService adminService;
 
-    public DonationController(DonationService donationService, MatchingService matchingService) {
+    public DonationController(DonationService donationService, MatchingService matchingService, AdminService adminService) {
         this.donationService = donationService;
         this.matchingService = matchingService;
+        this.adminService = adminService;
+    }
+
+    @GetMapping("/public/analytics")
+    public ResponseEntity<ImpactAnalyticsDto> getPublicImpactAnalytics() {
+        return ResponseEntity.ok(adminService.getImpactAnalytics());
     }
 
     @PostMapping

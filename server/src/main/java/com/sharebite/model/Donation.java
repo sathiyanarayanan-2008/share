@@ -2,6 +2,7 @@ package com.sharebite.model;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Version;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -11,6 +12,7 @@ public class Donation {
     @Id
     private String id;
 
+    @Indexed
     private String donorId;
 
     private String donorName;
@@ -31,18 +33,22 @@ public class Donation {
 
     private Instant pickupStart;
 
+    @Indexed
     private Instant pickupDeadline;
 
     private StorageCondition storageConditions;
 
     private Location location;
 
+    @Indexed
     private DonationStatus status = DonationStatus.AVAILABLE;
 
+    @Indexed
     private String claimedByNgoId;
 
     private String claimedByNgoName;
 
+    @Indexed
     private String assignedVolunteerId;
 
     private String assignedVolunteerName;

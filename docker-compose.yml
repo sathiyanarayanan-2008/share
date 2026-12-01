@@ -23,11 +23,13 @@ services:
     ports:
       - "8080:8080"
     environment:
-      - SPRING_DATA_MONGODB_URI=mongodb://mongodb:27017/sharebite
-      - SHAREBITE_JWT_SECRET=404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
-      - SHAREBITE_JWT_EXPIRATION_MS=86400000
-      - SHAREBITE_SEED_DEMO_DATA=true
-      - SHAREBITE_CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000,http://localhost
+      - MONGODB_URI=mongodb://mongodb:27017/sharebite
+      - PORT=8080
+      - JWT_SECRET=${JWT_SECRET:-replace-with-local-dev-secret-only}
+      - JWT_EXPIRATION_MS=86400000
+      - SEED_DEMO_DATA=true
+      - ALLOW_ADMIN_DEMO=false
+      - CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000,http://localhost
     depends_on:
       - mongodb
     networks:

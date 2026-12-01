@@ -63,6 +63,10 @@ public class AuthService {
             throw new BadRequestException("An account with email " + email + " already exists");
         }
 
+        if (request.getRole() == null || request.getRole() == Role.ADMIN) {
+            throw new UnauthorizedException("Public registration is restricted to DONOR, NGO, and VOLUNTEER roles");
+        }
+
         String orgId = null;
         String orgName = null;
         VerificationStatus verificationStatus = VerificationStatus.PENDING;
@@ -86,8 +90,6 @@ public class AuthService {
             Organisation savedOrg = organisationRepository.save(org);
             orgId = savedOrg.getId();
             orgName = savedOrg.getName();
-        } else if (request.getRole() == Role.ADMIN) {
-            verificationStatus = VerificationStatus.VERIFIED;
         } else if (request.getRole() == Role.DONOR || request.getRole() == Role.VOLUNTEER) {
             // Self-registered donors and volunteers are verified for basic participation
             verificationStatus = VerificationStatus.VERIFIED;

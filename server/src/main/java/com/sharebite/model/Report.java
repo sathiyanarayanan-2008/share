@@ -1,6 +1,7 @@
 package com.sharebite.model;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -22,8 +23,10 @@ public class Report {
 
     private String description;
 
+    @Indexed
     private String status = "OPEN"; // OPEN, UNDER_REVIEW, RESOLVED, DISMISSED
 
+    @Indexed
     private Instant createdAt = Instant.now();
 
     public Report() {}

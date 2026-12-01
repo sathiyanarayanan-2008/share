@@ -4,11 +4,16 @@ import com.sharebite.model.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -17,14 +22,39 @@ import java.util.function.Function;
 @Component
 public class JwtUtil {
 
-    @Value("${sharebite.jwt.secret:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}")
+    private static final Logger log = LoggerFactory.getLogger(JwtUtil.class);
+
+    @Value("${sharebite.jwt.secret:}")
     private String secret;
 
     @Value("${sharebite.jwt.expiration-ms:86400000}")
     private long expirationMs;
 
+    private SecretKey signingKey;
+
+    @PostConstruct
+    public void initSigningKey() {
+        if (secret == null || secret.isBlank()) {
+            log.warn("JWT_SECRET is not set. Generating ephemeral 256-bit signing key for this runtime. Set JWT_SECRET in production.");
+            this.signingKey = Jwts.SIG.HS256.key().build();
+            return;
+        }
+        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (keyBytes.length < 32) {
+            try {
+                keyBytes = MessageDigest.getInstance("SHA-256").digest(keyBytes);
+            } catch (NoSuchAlgorithmException e) {
+                throw new IllegalStateException("SHA-256 unavailable", e);
+            }
+        }
+        this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+    }
+
     private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        if (signingKey == null) {
+            initSigningKey();
+        }
+        return signingKey;
     }
 
     public String generateToken(User user) {

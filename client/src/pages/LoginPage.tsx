@@ -81,11 +81,11 @@ export const LoginPage: React.FC = () => {
             <Sparkles className="w-3.5 h-3.5" />
             <span>Hackathon Evaluator 1-Click Access</span>
           </div>
-          <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
             <button
               onClick={() => handleDemo('DONOR')}
               type="button"
-              className="p-2.5 rounded-xl bg-navy-950 hover:bg-emerald-950/60 border border-slate-700/80 hover:border-emerald-500/50 text-slate-200 hover:text-emerald-300 font-semibold flex items-center gap-2 transition-all"
+              className="p-2.5 rounded-xl bg-navy-950 hover:bg-emerald-950/60 border border-slate-700/80 hover:border-emerald-500/50 text-slate-200 hover:text-emerald-300 font-semibold flex items-center justify-center gap-2 transition-all"
             >
               <Utensils className="w-4 h-4 text-emerald-400" />
               <span>Donor</span>
@@ -93,7 +93,7 @@ export const LoginPage: React.FC = () => {
             <button
               onClick={() => handleDemo('NGO')}
               type="button"
-              className="p-2.5 rounded-xl bg-navy-950 hover:bg-teal-950/60 border border-slate-700/80 hover:border-teal-500/50 text-slate-200 hover:text-teal-300 font-semibold flex items-center gap-2 transition-all"
+              className="p-2.5 rounded-xl bg-navy-950 hover:bg-teal-950/60 border border-slate-700/80 hover:border-teal-500/50 text-slate-200 hover:text-teal-300 font-semibold flex items-center justify-center gap-2 transition-all"
             >
               <HeartHandshake className="w-4 h-4 text-teal-400" />
               <span>NGO Pantry</span>
@@ -101,18 +101,10 @@ export const LoginPage: React.FC = () => {
             <button
               onClick={() => handleDemo('VOLUNTEER')}
               type="button"
-              className="p-2.5 rounded-xl bg-navy-950 hover:bg-amber-950/60 border border-slate-700/80 hover:border-amber-500/50 text-slate-200 hover:text-amber-300 font-semibold flex items-center gap-2 transition-all"
+              className="p-2.5 rounded-xl bg-navy-950 hover:bg-amber-950/60 border border-slate-700/80 hover:border-amber-500/50 text-slate-200 hover:text-amber-300 font-semibold flex items-center justify-center gap-2 transition-all"
             >
               <Truck className="w-4 h-4 text-amber-400" />
               <span>Volunteer</span>
-            </button>
-            <button
-              onClick={() => handleDemo('ADMIN')}
-              type="button"
-              className="p-2.5 rounded-xl bg-navy-950 hover:bg-rose-950/60 border border-slate-700/80 hover:border-rose-500/50 text-slate-200 hover:text-rose-300 font-semibold flex items-center gap-2 transition-all"
-            >
-              <Shield className="w-4 h-4 text-rose-400" />
-              <span>Admin</span>
             </button>
           </div>
         </div>

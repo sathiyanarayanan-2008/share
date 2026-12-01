@@ -1,6 +1,7 @@
 package com.sharebite.model;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -10,6 +11,7 @@ public class Notification {
     @Id
     private String id;
 
+    @Indexed
     private String userId;
 
     private String title;
@@ -18,8 +20,10 @@ public class Notification {
 
     private String type; // INFO, CLAIM, PICKUP, VERIFICATION, ALERT
 
+    @Indexed
     private boolean read = false;
 
+    @Indexed
     private Instant createdAt = Instant.now();
 
     public Notification() {}

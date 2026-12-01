@@ -19,6 +19,10 @@ services:
         value: "http://localhost:5173,https://*.pages.dev,https://*.vercel.app,https://*.onrender.com"
       - key: SEED_DEMO_DATA
         value: "true"
+      - key: ALLOW_ADMIN_DEMO
+        value: "false"
+      - key: ADMIN_SEED_PASSWORD
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
 
