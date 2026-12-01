@@ -21,6 +21,8 @@ services:
         value: "true"
       - key: ALLOW_ADMIN_DEMO
         value: "false"
+      - key: ADMIN_EMAIL
+        sync: false
       - key: ADMIN_SEED_PASSWORD
         sync: false
       - key: GEMINI_API_KEY

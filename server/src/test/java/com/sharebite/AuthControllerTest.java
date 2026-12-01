@@ -4,6 +4,8 @@ import com.sharebite.config.JwtUtil;
 import com.sharebite.dto.AuthRequest;
 import com.sharebite.dto.AuthResponse;
 import com.sharebite.dto.RegisterRequest;
+import com.sharebite.dto.ResetPasswordRequest;
+import com.sharebite.dto.SetupPasswordRequest;
 import com.sharebite.exception.BadRequestException;
 import com.sharebite.exception.UnauthorizedException;
 import com.sharebite.model.Role;
@@ -116,5 +118,59 @@ class AuthControllerTest {
 
         assertThrows(UnauthorizedException.class, () -> authService.register(request));
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("Non-owner ADMIN account is blocked from logging in")
+    void testNonOwnerAdminLoginBlocked() {
+        User rogueAdmin = new User();
+        rogueAdmin.setId("rogue-admin");
+        rogueAdmin.setEmail("rogue@example.com");
+        rogueAdmin.setRole(Role.ADMIN);
+        rogueAdmin.setPasswordHash("$2a$10$hash");
+
+        when(userRepository.findByEmail("rogue@example.com")).thenReturn(Optional.of(rogueAdmin));
+
+        AuthRequest req = new AuthRequest("rogue@example.com", "Password123!");
+        assertThrows(UnauthorizedException.class, () -> authService.login(req));
+    }
+
+    @Test
+    @DisplayName("Initial password setup succeeds once, returns recovery key, and blocks repeat setup")
+    void testCreatePasswordAndRecoveryReset() {
+        User ownerAdmin = new User();
+        ownerAdmin.setId("usr-owner-admin");
+        ownerAdmin.setName("Platform Owner");
+        ownerAdmin.setEmail("sathyaviji2008@gmail.com");
+        ownerAdmin.setRole(Role.ADMIN);
+        ownerAdmin.setVerificationStatus(VerificationStatus.VERIFIED);
+        ownerAdmin.setPasswordSetupRequired(true);
+
+        when(userRepository.findByEmail("sathyaviji2008@gmail.com")).thenReturn(Optional.of(ownerAdmin));
+        when(passwordEncoder.encode(anyString())).thenReturn("$2a$10$encodedNew");
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+        when(jwtUtil.generateToken(any(User.class))).thenReturn("owner.jwt.token");
+
+        SetupPasswordRequest setupReq = new SetupPasswordRequest();
+        setupReq.setEmail("sathyaviji2008@gmail.com");
+        setupReq.setNewPassword("OwnerPass123!");
+
+        AuthResponse setupRes = authService.setupInitialPassword(setupReq);
+        assertNotNull(setupRes.getRecoveryKey());
+        assertTrue(setupRes.getRecoveryKey().startsWith("SB-REC-"));
+        assertFalse(ownerAdmin.isPasswordSetupRequired());
+
+        // Repeat setup must be blocked
+        assertThrows(UnauthorizedException.class, () -> authService.setupInitialPassword(setupReq));
+
+        // Forgot password reset with recovery key succeeds and rotates key
+        ResetPasswordRequest resetReq = new ResetPasswordRequest();
+        resetReq.setEmail("sathyaviji2008@gmail.com");
+        resetReq.setResetCodeOrRecoveryKey(setupRes.getRecoveryKey());
+        resetReq.setNewPassword("UpdatedPass456!");
+
+        var resetResult = authService.resetPassword(resetReq);
+        assertNotNull(resetResult.get("recoveryKey"));
+        assertNotEquals(setupRes.getRecoveryKey(), resetResult.get("recoveryKey"));
     }
 }

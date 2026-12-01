@@ -13,6 +13,7 @@ public class AuthResponse {
     private String phone;
     private String organisationId;
     private String organisationName;
+    private String recoveryKey;
 
     public AuthResponse() {}
 
@@ -99,5 +100,13 @@ public class AuthResponse {
 
     public void setOrganisationName(String organisationName) {
         this.organisationName = organisationName;
+    }
+
+    public String getRecoveryKey() {
+        return recoveryKey;
+    }
+
+    public void setRecoveryKey(String recoveryKey) {
+        this.recoveryKey = recoveryKey;
     }
 }

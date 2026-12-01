@@ -3,10 +3,12 @@ package com.sharebite.controller;
 import com.sharebite.config.JwtUtil;
 import com.sharebite.dto.AuthRequest;
 import com.sharebite.dto.AuthResponse;
+import com.sharebite.dto.ForgotPasswordRequest;
 import com.sharebite.dto.RegisterRequest;
+import com.sharebite.dto.ResetPasswordRequest;
+import com.sharebite.dto.SetupPasswordRequest;
 import com.sharebite.exception.ResourceNotFoundException;
 import com.sharebite.exception.UnauthorizedException;
-import com.sharebite.model.Role;
 import com.sharebite.model.User;
 import com.sharebite.repository.UserRepository;
 import com.sharebite.service.AuthService;
@@ -15,6 +17,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -29,6 +33,9 @@ public class AuthController {
 
     @Value("${sharebite.demo.allow-admin-login:false}")
     private boolean allowAdminDemoLogin;
+
+    @Value("${sharebite.admin.email:sathyaviji2008@gmail.com}")
+    private String adminEmail;
 
     @Value("${sharebite.admin.seed-password:}")
     private String adminSeedPassword;
@@ -47,6 +54,26 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.ok(authService.register(request));
+    }
+
+    @GetMapping("/setup-status")
+    public ResponseEntity<Map<String, Boolean>> getSetupStatus(@RequestParam String email) {
+        return ResponseEntity.ok(Map.of("setupRequired", authService.isPasswordSetupRequired(email)));
+    }
+
+    @PostMapping("/setup-password")
+    public ResponseEntity<AuthResponse> setupPassword(@Valid @RequestBody SetupPasswordRequest request) {
+        return ResponseEntity.ok(authService.setupInitialPassword(request));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Map<String, Object>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        return ResponseEntity.ok(authService.initiateForgotPassword(request));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Map<String, Object>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        return ResponseEntity.ok(authService.resetPassword(request));
     }
 
     @GetMapping("/me")
@@ -84,7 +111,7 @@ public class AuthController {
                 if (!allowAdminDemoLogin || adminSeedPassword == null || adminSeedPassword.isBlank()) {
                     throw new UnauthorizedException("Administrator demo access is disabled in public deployments.");
                 }
-                email = "admin@sharebite.demo";
+                email = adminEmail;
                 password = adminSeedPassword;
             }
             default -> throw new IllegalArgumentException("Unknown role for demo login: " + role);

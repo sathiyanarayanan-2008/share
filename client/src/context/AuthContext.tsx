@@ -8,6 +8,7 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
   demoLogin: (role: Role) => Promise<User>;
+  setupPassword: (email: string, newPassword: string) => Promise<{ user: User; recoveryKey?: string }>;
   register: (data: any) => Promise<User>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
@@ -71,6 +72,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return handleAuthSuccess(response.data);
   };
 
+  const setupPassword = async (
+    email: string,
+    newPassword: string
+  ): Promise<{ user: User; recoveryKey?: string }> => {
+    const response = await api.post('/auth/setup-password', { email, newPassword });
+    const loggedUser = handleAuthSuccess(response.data);
+    return { user: loggedUser, recoveryKey: response.data.recoveryKey };
+  };
+
   const register = async (data: any): Promise<User> => {
     const response = await api.post('/auth/register', data);
     return handleAuthSuccess(response.data);
@@ -111,6 +121,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading,
         login,
         demoLogin,
+        setupPassword,
         register,
         logout,
         refreshProfile,

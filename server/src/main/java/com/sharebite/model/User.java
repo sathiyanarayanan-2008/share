@@ -26,6 +26,14 @@ public class User {
 
     private String organisationId;
 
+    private boolean passwordSetupRequired = false;
+
+    private String recoveryKeyHash;
+
+    private String resetTokenHash;
+
+    private Instant resetTokenExpiresAt;
+
     private Instant createdAt = Instant.now();
 
     public User() {}
@@ -112,5 +120,37 @@ public class User {
 
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public boolean isPasswordSetupRequired() {
+        return passwordSetupRequired;
+    }
+
+    public void setPasswordSetupRequired(boolean passwordSetupRequired) {
+        this.passwordSetupRequired = passwordSetupRequired;
+    }
+
+    public String getRecoveryKeyHash() {
+        return recoveryKeyHash;
+    }
+
+    public void setRecoveryKeyHash(String recoveryKeyHash) {
+        this.recoveryKeyHash = recoveryKeyHash;
+    }
+
+    public String getResetTokenHash() {
+        return resetTokenHash;
+    }
+
+    public void setResetTokenHash(String resetTokenHash) {
+        this.resetTokenHash = resetTokenHash;
+    }
+
+    public Instant getResetTokenExpiresAt() {
+        return resetTokenExpiresAt;
+    }
+
+    public void setResetTokenExpiresAt(Instant resetTokenExpiresAt) {
+        this.resetTokenExpiresAt = resetTokenExpiresAt;
     }
 }
