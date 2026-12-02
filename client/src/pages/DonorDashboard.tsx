@@ -41,9 +41,9 @@ export const DonorDashboard: React.FC = () => {
   const [pickupStartOffset, setPickupStartOffset] = useState<number>(0);
   const [pickupDeadlineHours, setPickupDeadlineHours] = useState<number>(3);
   const [storageConditions, setStorageConditions] = useState('HOT_HELD');
-  const [address, setAddress] = useState('75 Rockefeller Plaza, New York, NY 10019');
-  const [latitude, setLatitude] = useState<number>(40.7587);
-  const [longitude, setLongitude] = useState<number>(-73.9787);
+  const [address, setAddress] = useState('Anna Salai, Teynampet, Chennai, Tamil Nadu 600018');
+  const [latitude, setLatitude] = useState<number>(13.0446);
+  const [longitude, setLongitude] = useState<number>(80.2496);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 

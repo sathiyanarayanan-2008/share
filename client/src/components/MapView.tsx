@@ -21,6 +21,8 @@ import {
 import {
   CHENNAI_FALLBACK,
   NYC_FALLBACK,
+  INDIA_CENTER,
+  GLOBAL_CENTER,
   calculateHaversineDistance,
   formatDistance,
   isValidCoordinate
@@ -171,9 +173,9 @@ export const MapView: React.FC<MapViewProps> = ({
   className = '',
 }) => {
   // Location States
-  // Default development fallback: Chennai [13.0827, 80.2707]
-  const [activeCenter, setActiveCenter] = useState<[number, number]>(CHENNAI_FALLBACK);
-  const [zoomLevel, setZoomLevel] = useState<number>(12);
+  // Default view: Pan-India Network overview [21.1458, 79.0882], Reference fallback: Chennai HQ
+  const [activeCenter, setActiveCenter] = useState<[number, number]>(INDIA_CENTER);
+  const [zoomLevel, setZoomLevel] = useState<number>(5);
   const [userLocation, setUserLocation] = useState<{
     coords: [number, number];
     isFallback: boolean;
@@ -183,33 +185,10 @@ export const MapView: React.FC<MapViewProps> = ({
     coords: CHENNAI_FALLBACK,
     isFallback: true,
     status: 'IDLE',
-    message: 'Development Fallback: Chennai (GPS inactive)',
+    message: 'ShareBite India Network Active (Reference: Chennai HQ)',
   });
 
   const [selectedRadius, setSelectedRadius] = useState<RadiusFilterKm>(initialRadius);
-
-  // Auto-detect if donations are predominantly NYC vs Chennai to pick friendly starting view
-  useEffect(() => {
-    const hasChennaiDonations = donations.some(
-      (d) =>
-        d.location &&
-        d.location.latitude &&
-        d.location.latitude > 12 &&
-        d.location.latitude < 14
-    );
-    const hasNycDonations = donations.some(
-      (d) =>
-        d.location &&
-        d.location.latitude &&
-        d.location.latitude > 40 &&
-        d.location.latitude < 42
-    );
-
-    // If only NYC donations exist and user hasn't requested GPS yet, gently center NYC for demo
-    if (hasNycDonations && !hasChennaiDonations && userLocation.status === 'IDLE') {
-      setActiveCenter(NYC_FALLBACK);
-    }
-  }, [donations]);
 
   // Request browser GPS Geolocation
   const handleRequestLocation = () => {
@@ -283,14 +262,14 @@ export const MapView: React.FC<MapViewProps> = ({
     );
   };
 
-  const handleJumpToPreset = (coords: [number, number], label: string) => {
+  const handleJumpToPreset = (coords: [number, number], label: string, customZoom = 12, refCoords?: [number, number]) => {
     setActiveCenter(coords);
-    setZoomLevel(13);
+    setZoomLevel(customZoom);
     setUserLocation({
-      coords,
+      coords: refCoords || coords,
       isFallback: true,
       status: 'PRESET',
-      message: `${label} Preset: [${coords[0]}, ${coords[1]}]`,
+      message: `${label} View [${coords[0].toFixed(2)}, ${coords[1].toFixed(2)}]`,
     });
   };
 
@@ -350,29 +329,74 @@ export const MapView: React.FC<MapViewProps> = ({
             <span>{userLocation.status === 'LIVE_GPS' ? 'Live GPS' : 'My Location'}</span>
           </button>
 
-          {/* Preset Buttons for Quick Testing */}
+          {/* Preset Buttons for India & Global Branches */}
           <button
-            onClick={() => handleJumpToPreset(CHENNAI_FALLBACK, 'Chennai')}
+            onClick={() => handleJumpToPreset(INDIA_CENTER, 'All India Network', 5, CHENNAI_FALLBACK)}
+            className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+              activeCenter[0] === INDIA_CENTER[0] && zoomLevel === 5
+                ? 'bg-teal-500/20 text-teal-300 border border-teal-500/40'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-navy-850'
+            }`}
+            title="View all Indian state ShareBite branches"
+          >
+            All India
+          </button>
+
+          <button
+            onClick={() => handleJumpToPreset(CHENNAI_FALLBACK, 'Chennai HQ', 12)}
             className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
               activeCenter[0] === CHENNAI_FALLBACK[0]
                 ? 'bg-teal-500/20 text-teal-300 border border-teal-500/40'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-navy-850'
             }`}
-            title="Development Fallback Point: Chennai, India [13.0827, 80.2707]"
+            title="Chennai HQ [13.0827, 80.2707]"
           >
-            Chennai Fallback
+            Chennai
           </button>
 
           <button
-            onClick={() => handleJumpToPreset(NYC_FALLBACK, 'NYC')}
+            onClick={() => handleJumpToPreset([12.9716, 77.5946], 'Bengaluru Hub', 12)}
             className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
-              activeCenter[0] === NYC_FALLBACK[0]
+              activeCenter[0] === 12.9716
                 ? 'bg-teal-500/20 text-teal-300 border border-teal-500/40'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-navy-850'
             }`}
-            title="NYC Demo Cluster [40.7250, -73.9950]"
           >
-            NYC Demo Hub
+            Bengaluru
+          </button>
+
+          <button
+            onClick={() => handleJumpToPreset([19.0760, 72.8777], 'Mumbai Hub', 12)}
+            className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+              activeCenter[0] === 19.0760
+                ? 'bg-teal-500/20 text-teal-300 border border-teal-500/40'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-navy-850'
+            }`}
+          >
+            Mumbai
+          </button>
+
+          <button
+            onClick={() => handleJumpToPreset([28.6139, 77.2090], 'New Delhi Hub', 12)}
+            className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+              activeCenter[0] === 28.6139
+                ? 'bg-teal-500/20 text-teal-300 border border-teal-500/40'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-navy-850'
+            }`}
+          >
+            Delhi
+          </button>
+
+          <button
+            onClick={() => handleJumpToPreset(GLOBAL_CENTER, 'Global Network', 2, CHENNAI_FALLBACK)}
+            className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+              zoomLevel === 2
+                ? 'bg-teal-500/20 text-teal-300 border border-teal-500/40'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-navy-850'
+            }`}
+            title="View India + UK, Singapore, UAE, USA, Canada, Japan, Kenya, Germany, Australia"
+          >
+            Global Hubs
           </button>
         </div>
 

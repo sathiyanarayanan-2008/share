@@ -17,7 +17,7 @@ export const RegisterPage: React.FC = () => {
   // Organisation fields
   const [orgName, setOrgName] = useState('');
   const [orgType, setOrgType] = useState('FOOD_BANK');
-  const [address, setAddress] = useState('120 Delancey St, New York, NY 10002');
+  const [address, setAddress] = useState('Anna Nagar, Chennai, Tamil Nadu 600040');
   const [capacity, setCapacity] = useState(100);
   const [regNumber, setRegNumber] = useState('');
 
@@ -43,8 +43,8 @@ export const RegisterPage: React.FC = () => {
         payload.organisationType = orgType;
         payload.address = address;
         payload.capacity = capacity;
-        payload.latitude = 40.7180;
-        payload.longitude = -73.9950;
+        payload.latitude = 13.0850;
+        payload.longitude = 80.2101;
         payload.registrationNumber = regNumber || 'REG-' + Math.floor(100000 + Math.random() * 900000);
       }
 
@@ -218,7 +218,7 @@ export const RegisterPage: React.FC = () => {
                       required
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
-                      placeholder="120 Delancey St, New York"
+                      placeholder="Anna Nagar, Chennai, Tamil Nadu"
                       className="w-full px-3 py-2 bg-navy-900 border border-slate-700 rounded-lg text-white text-xs focus:border-teal-500 focus:outline-none"
                     />
                   </div>

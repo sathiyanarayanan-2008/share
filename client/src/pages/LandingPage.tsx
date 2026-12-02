@@ -264,7 +264,7 @@ export const LandingPage: React.FC = () => {
               Live Food Surplus Radar
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Real-time map and directory of available surplus food listings in Lower Manhattan &amp; Brooklyn.
+              Real-time map and directory of available surplus food listings across major Indian state hubs and global partner branches.
             </p>
           </div>
 

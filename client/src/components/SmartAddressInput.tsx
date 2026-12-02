@@ -85,7 +85,7 @@ export const SmartAddressInput: React.FC<SmartAddressInputProps> = ({
           value={query}
           onChange={handleInputChange}
           onFocus={() => results.length > 0 && setIsOpen(true)}
-          placeholder="Start typing street address (e.g. 142 Delancey St)..."
+          placeholder="Start typing street address (e.g. Anna Salai, Chennai or MG Road, Bengaluru)..."
           className="w-full pl-9 pr-10 py-2.5 bg-navy-950 border border-slate-700 rounded-xl text-white text-xs focus:border-teal-500 focus:outline-none"
         />
         {loading && (

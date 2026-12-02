@@ -4,6 +4,8 @@
 
 export const CHENNAI_FALLBACK: [number, number] = [13.0827, 80.2707];
 export const NYC_FALLBACK: [number, number] = [40.7250, -73.9950];
+export const INDIA_CENTER: [number, number] = [21.1458, 79.0882];
+export const GLOBAL_CENTER: [number, number] = [22.0, 25.0];
 
 /**
  * Calculates great-circle distance between two points in kilometers
