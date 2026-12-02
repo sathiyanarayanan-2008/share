@@ -453,7 +453,7 @@ public class DatabaseSeeder implements CommandLineRunner {
     private void seedIndiaAndGlobalExpansion() {
         Instant now = Instant.now();
 
-        List<Organisation> expansionOrgs = List.of(
+        List<Organisation> expansionOrgs = java.util.Arrays.asList(
                 // Major Indian State Hubs
                 new Organisation("org-in-coimbatore", "Kongu Annadhanam Rescue Hub", "COMMUNITY_KITCHEN",
                         "RS Puram, Coimbatore, Tamil Nadu 641002", new GeoCoordinates(11.0168, 76.9558),
@@ -529,7 +529,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         );
         organisationRepository.saveAll(expansionOrgs);
 
-        List<Donation> expansionDonations = List.of(
+        List<Donation> expansionDonations = java.util.Arrays.asList(
                 new Donation("don-in-blr", "usr-donor-1", "GreenBite Gourmet Catering",
                         "Bisibele Bath, Curd Rice & Roasted Veg Corporate Buffet", FoodCategory.COOKED_MEALS,
                         60.0, "portions", 60, now.minus(1, ChronoUnit.HOURS),
@@ -567,7 +567,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                         now, now.plus(9, ChronoUnit.HOURS), StorageCondition.REFRIGERATED,
                         new Location("C-Scheme, Jaipur, Rajasthan 302001", 26.9048, 75.7985)),
                 new Donation("don-in-amd", "usr-donor-2", "Artisan Crust Bakery",
-                        "Gujarati Thepla Packs & Whole Grain Khakhra", FoodCategory.PACKAGED,
+                        "Gujarati Thepla Packs & Whole Grain Khakhra", FoodCategory.PACKAGED_GOODS,
                         55.0, "boxes", 55, now.minus(2, ChronoUnit.HOURS),
                         "Vacuum-sealed hygienic snack boxes. Vegetarian, nut-free.",
                         now, now.plus(12, ChronoUnit.HOURS), StorageCondition.AMBIENT_DRY,
