@@ -232,32 +232,32 @@ $$\text{Overall Score} = 0.45 \times \text{DistanceScore} + 0.30 \times \text{Ca
 | :--- | :--- | :--- |
 | **Backend Unit & Integration Tests** | `cd server; .\mvnw.cmd test package -B` | **PASS (23/23 tests, 0 failures, 0 errors, 0 skipped)** across `AuthControllerTest` (6), `ConcurrencyStressIntegrationTest` (1: 20 simultaneous threads -> 1 success + 19 `409 Conflict`), `DonationConcurrencyClaimTest` (2), `DonationStateTransitionTest` (4), `HandoverTokenSecurityAuditTest` (2), `IdorAuthorizationAuditTest` (2), `MatchingServiceTest` (3), `SecurityPermissionTest` (3). |
 | **Frontend Unit Tests** | `cd client; npx vitest run --reporter=verbose` | **PASS (12/12 tests across 3 files)** — `matching.test.ts` (3), `geo.test.ts` (6), `freeApi.test.ts` (3). |
-| **Production Builds** | `tsc && vite build` & `spring-boot:repackage` | **PASS** — Compiled `client/dist/` bundle and `server/target/sharebite-server-1.0.0-SNAPSHOT.jar`. |
-| **Live Local Stack Health** | `GET http://localhost:8080/api/health` | **PASS (`HTTP 200`)** — `{"status":"UP","application":"ShareBite API","database":"UP","databaseName":"sharebite"}`. |
-| **End-to-End API Workflow** | Live PowerShell E2E against `localhost:8080` + MongoDB | **PASS** — Donor registration -> Donation created -> NGO match (`MatchScore=89.0`, `DistanceKm=0.1`) -> Atomic claim (`RESERVED`) -> Volunteer pickup (`ASSIGNED`) -> QR handover (`SB-DONOR_HANDOVER-CD344102` -> `COLLECTED`) -> NGO delivery confirm (`CONFIRMED`) -> Analytics updated (`CompletedDonations=4`, `MealsRescued=250`, `KgDiverted=112.5`, `CO2eAvoided=281.3`). |
-| **Admin Lock & Recovery** | `GET /api/auth/setup-status?email=sathyaviji2008@gmail.com` & legacy login test | **PASS** — Legacy `admin@sharebite.demo` blocked (`403`), owner `sathyaviji2008@gmail.com` completed Create Password (`setupRequired: false`) and signed into `/admin`. |
+| **Production Cloud Frontend (Vercel)** | `https://share-one-pearl.vercel.app` (`/`, `/ngo`, `/login`, bundle check) | **PASS (`HTTP 200`)** — SPA routes refresh cleanly without 404; live JS bundle verified pointing to `sharebite-backend-fvhf.onrender.com`; CORS `Access-Control-Allow-Origin` verified. |
+| **Production Cloud Backend & Atlas DB** | `GET https://sharebite-backend-fvhf.onrender.com/api/health` | **PASS (`HTTP 200`)** — `{"status":"UP","application":"ShareBite API","database":"UP","databaseName":"sharebite"}`; `5` initial available donations and `4` organisations seeded in MongoDB Atlas. |
+| **Live Cloud Security Checks** | Live requests to `sharebite-backend-fvhf.onrender.com` | **PASS (`403 Forbidden`)** — Anonymous `ADMIN` demo login and `ADMIN` self-registration blocked; duplicate claim rejected with `409 Conflict`; `sathyaviji2008@gmail.com` confirmed `setupRequired: true`. |
+| **Live Cloud End-to-End Rescue Flow** | Live PowerShell E2E against Render + MongoDB Atlas | **PASS** — Donor listing -> NGO match (`MatchScore=89.0`, `DistanceKm=0.1`) -> Atomic `RESERVED` + `409 Conflict` lock -> Volunteer `ASSIGNED` -> Single-use QR handover (`SB-DONOR_HANDOVER-687641E5` -> `COLLECTED`) -> NGO delivery confirm (`CONFIRMED`, Donation `COMPLETED`) -> Analytics updated (`Total=9`, `Completed=2`, `Meals=140`, `Kg=63.0`, `CO2e=157.5`). |
 | **Browser Screenshot Automation** | `browser` subagent (`chrome_devtools` MCP) | **BLOCKED (0 screenshots captured)** — Chrome remote debugging (`C:\Users\User\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`) was unavailable on this host; capture checklist placed in `submission/screenshots/CAPTURE_GUIDE.md`. |
 
 ---
 
 ## 14. Live Website URL
 
-- **Public Cloud URL:** *Not yet deployed publicly* (Vercel configuration ready in `client/vercel.json`; requires your Vercel account connection).
-- **Local Verified URL:** `http://127.0.0.1:5173` (active on local machine).
+- **Public Cloud Website (Vercel):** [`https://share-one-pearl.vercel.app`](https://share-one-pearl.vercel.app/)
+- **Local Development URL:** `http://127.0.0.1:5173`
 
 ---
 
 ## 15. GitHub Repository URL
 
-- **Repository:** `https://github.com/sathiyanarayanan-2008/share.git`
-- **Sync Note:** Remote `origin/main` is currently at commit `30959c2`. Local `main` contains 3 additional deployment/security commits (`4924d2f`, `e6f26db`, `1523a7f`) awaiting your authorization to run `git push origin main`.
+- **Repository:** [`https://github.com/sathiyanarayanan-2008/share.git`](https://github.com/sathiyanarayanan-2008/share.git)
+- **Deployed Branch:** `main` (includes Render Docker fix `293dc6b` and `.gitignore` + `DatabaseSeeder.java` fix `90c0459`)
 
 ---
 
 ## 16. Backend API URL
 
-- **Public Cloud API URL:** *Not yet deployed publicly* (Render Docker blueprint ready in `render.yaml` + `server/Dockerfile`; health check `/api/health`).
-- **Local Verified API URL:** `http://localhost:8080` (connected to local MongoDB `127.0.0.1:27017/sharebite`).
+- **Public Cloud API (Render):** [`https://sharebite-backend-fvhf.onrender.com`](https://sharebite-backend-fvhf.onrender.com) (Health check: `/api/health`, connected to MongoDB Atlas `Cluster0`)
+- **Local Development API:** `http://localhost:8080`
 
 ---
 
@@ -275,13 +275,13 @@ All restricted judge demo accounts use password: `Password123!`
 
 ---
 
-## 18. Existing Limitations, Remaining Deployment Issues & Future Enhancements
+## 18. Existing Limitations, Remaining Tasks & Future Enhancements
 
-### Remaining Issues Requiring User Action
-1. **Cloud Deployment Pending:** MongoDB Atlas M0 cluster, Render Web Service, and Vercel deployment require your personal cloud logins, plus pushing local `main` commits (`git push origin main`).
-2. **Screenshots Folder Empty (`submission/screenshots/`):** Automated screenshot capture via Chrome DevTools failed (`DevToolsActivePort` missing). Follow `submission/screenshots/CAPTURE_GUIDE.md` to save the 9 live browser screenshots before final submission.
-3. **Render Cold Starts (Free Tier):** Render's free web service sleeps after 15 minutes of inactivity; the first API call after idle wakes up in ~30–50 seconds.
-4. **Email OTP Requires SMTP Credentials:** Without `MAIL_USERNAME` and `MAIL_PASSWORD` configured, **Forgot Password** uses the **Backup Recovery Key (`SB-REC-...`)** instead of sending email OTPs.
+### Remaining Pre-Submission Steps for Presenter
+1. **Activate Live Cloud Admin Password:** Visit [`https://share-one-pearl.vercel.app/login`](https://share-one-pearl.vercel.app/login) -> **Create Password** for `sathyaviji2008@gmail.com` and save the one-time **Backup Recovery Key (`SB-REC-...`)**.
+2. **Screenshots Folder (`submission/screenshots/`):** Automated screenshot capture via Chrome DevTools failed (`DevToolsActivePort` missing). Follow `submission/screenshots/CAPTURE_GUIDE.md` while browsing `https://share-one-pearl.vercel.app` to save the 9 live PNGs.
+3. **Render Free-Tier Cold Starts:** Render's free web service sleeps after 15 minutes of inactivity; visit `https://sharebite-backend-fvhf.onrender.com/api/health` ~1 minute before judging so the backend wakes up cleanly (~30–50s cold start).
+4. **Email OTP Requires SMTP Credentials:** Without `MAIL_USERNAME` and `MAIL_PASSWORD` configured on Render, **Forgot Password** uses the **Backup Recovery Key (`SB-REC-...`)** instead of sending email OTPs.
 
 ### Future Enhancements
 - Live camera QR scanner in browser (`html5-qrcode`) alongside manual backup code entry.
@@ -297,7 +297,7 @@ Within the application's analytics engine (`AdminService.java`), impact is calcu
 - **Food Waste Diverted (kg):** Uses actual weight when unit is `kg`, or estimates `~0.45 kg` per meal portion.
 - **Avoided Emissions ($CO_2e$):** Uses the FAO food-waste emissions benchmark of `~2.5 kg CO2e` avoided per `1 kg` of edible food diverted from landfills.
 
-*(In local seeded + verified end-to-end tests, 4 completed + 2 in-transit test batches accounted for `250` meals rescued, `112.5 kg` food diverted, and `281.3 kg CO2e` avoided. Live production impact depends on real commercial donor adoption after public launch.)*
+*(In live cloud verification on `sharebite-backend-fvhf.onrender.com` + MongoDB Atlas, seeded + verified end-to-end test rescues totaled `140` meals rescued, `63.0 kg` food diverted, and `157.5 kg CO2e` avoided. Real-world cumulative impact scales with commercial donor onboarding after hackathon evaluation.)*
 
 ---
 
