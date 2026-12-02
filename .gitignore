@@ -23,8 +23,8 @@ target/
 *.key
 
 # Local Database Files
-data/
-data/db/
+/data/
+/data/db/
 mongod.lock
 
 # Logs
