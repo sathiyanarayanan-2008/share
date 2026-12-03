@@ -338,19 +338,29 @@ export const LandingPage: React.FC = () => {
                       <span className="truncate">{don.location?.address}</span>
                     </div>
 
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (!isAuthenticated) {
-                          handleDemoLaunch('NGO', '/ngo');
-                        } else {
-                          setSafetyModalDonation(don);
-                        }
-                      }}
-                      className="px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-500/20 text-teal-300 hover:bg-teal-500 hover:text-navy-950 transition-colors border border-teal-500/40"
-                    >
-                      Reserve / Claim &rarr;
-                    </button>
+                    {!isAuthenticated || user?.role === 'NGO' || user?.role === 'ADMIN' ? (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!isAuthenticated) {
+                            handleDemoLaunch('NGO', '/ngo');
+                          } else {
+                            setSafetyModalDonation(don);
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-500/20 text-teal-300 hover:bg-teal-500 hover:text-navy-950 transition-colors border border-teal-500/40"
+                      >
+                        Reserve / Claim &rarr;
+                      </button>
+                    ) : (
+                      <span
+                        onClick={(e) => e.stopPropagation()}
+                        title="Only verified NGO accounts can reserve surplus food. Switch role to NGO in the navbar to test claiming."
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-400 border border-slate-700/60 cursor-not-allowed"
+                      >
+                        NGO Claim Only
+                      </span>
+                    )}
                   </div>
                 </div>
               ))

@@ -300,7 +300,7 @@ export const MapView: React.FC<MapViewProps> = ({
 
   return (
     <div
-      className={`relative rounded-2xl overflow-hidden border border-slate-800 bg-navy-950 shadow-2xl flex flex-col ${
+      className={`relative isolate z-0 rounded-2xl overflow-hidden border border-slate-800 bg-navy-950 shadow-2xl flex flex-col ${
         height ? '' : 'h-[360px] sm:h-[440px] md:h-[500px] min-h-[360px] sm:min-h-[440px] md:min-h-[500px]'
       } ${className}`}
       style={height ? { height, minHeight: height } : undefined}

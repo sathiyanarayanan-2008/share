@@ -4,7 +4,14 @@ import com.sharebite.dto.ClaimRequest;
 import com.sharebite.dto.HandoverTokenResponse;
 import com.sharebite.dto.HandoverVerifyRequest;
 import com.sharebite.exception.BadRequestException;
+import com.sharebite.exception.GlobalExceptionHandler;
 import com.sharebite.exception.UnauthorizedException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import java.util.Map;
 import com.sharebite.model.*;
 import com.sharebite.repository.*;
 import com.sharebite.service.AuditService;
@@ -131,5 +138,21 @@ class SecurityPermissionTest {
         assertThrows(BadRequestException.class, () ->
                 pickupService.verifyHandoverToken("pk-1", req, "vol-1")
         );
+    }
+
+    @Test
+    @DisplayName("Spring Security AccessDeniedException returns HTTP 403 Forbidden instead of 500")
+    void testAccessDeniedMapsToForbidden() {
+        GlobalExceptionHandler handler = new GlobalExceptionHandler();
+        ResponseEntity<Map<String, Object>> accessDeniedResp =
+                handler.handleAccessDenied(new AccessDeniedException("Access Denied"));
+        assertEquals(HttpStatus.FORBIDDEN, accessDeniedResp.getStatusCode());
+        assertEquals(403, accessDeniedResp.getBody().get("status"));
+
+        AuthorizationDeniedException authDenied =
+                new AuthorizationDeniedException("Access Denied", new AuthorizationDecision(false));
+        ResponseEntity<Map<String, Object>> authDeniedResp = handler.handleAccessDenied(authDenied);
+        assertEquals(HttpStatus.FORBIDDEN, authDeniedResp.getStatusCode());
+        assertFalse(authDeniedResp.getBody().get("message").toString().toLowerCase().contains("internal server error"));
     }
 }
