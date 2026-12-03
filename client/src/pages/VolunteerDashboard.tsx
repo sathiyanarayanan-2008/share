@@ -28,6 +28,7 @@ export const VolunteerDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [assigningClaimId, setAssigningClaimId] = useState<string | null>(null);
   const [missionBanner, setMissionBanner] = useState<string | null>(null);
+  const [regionFilter, setRegionFilter] = useState<'ALL' | 'INDIA' | 'GLOBAL'>('ALL');
 
   // Verification modal / input
   const [verifyingPickup, setVerifyingPickup] = useState<Pickup | null>(null);
@@ -129,6 +130,31 @@ export const VolunteerDashboard: React.FC = () => {
 
   const completedCount = myPickups.filter((p) => p.status === 'CONFIRMED' || p.status === 'DELIVERED').length;
   const activePickups = myPickups.filter((p) => p.status !== 'CONFIRMED' && p.status !== 'DELIVERED');
+
+  const isIndianMission = (m: AvailableMission): boolean => {
+    if (
+      typeof m.pickupLatitude === 'number' &&
+      typeof m.pickupLongitude === 'number' &&
+      m.pickupLatitude >= 6 &&
+      m.pickupLatitude <= 37 &&
+      m.pickupLongitude >= 68 &&
+      m.pickupLongitude <= 98
+    ) {
+      return true;
+    }
+    const text = `${m.pickupAddress || ''} ${m.ngoAddress || ''}`.toLowerCase();
+    return /\b(india|chennai|bengaluru|bangalore|mumbai|delhi|hyderabad|kolkata|pune|ahmedabad|jaipur|kochi|lucknow|chandigarh|indore|bhubaneswar|guwahati|coimbatore|tamil nadu|karnataka|maharashtra|telangana|kerala|gujarat|west bengal|rajasthan)\b/.test(
+      text
+    );
+  };
+
+  const sortedAvailableMissions = [...availableMissions]
+    .sort((a, b) => Number(isIndianMission(b)) - Number(isIndianMission(a)))
+    .filter((m) => {
+      if (regionFilter === 'INDIA') return isIndianMission(m);
+      if (regionFilter === 'GLOBAL') return !isIndianMission(m);
+      return true;
+    });
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -279,20 +305,44 @@ export const VolunteerDashboard: React.FC = () => {
 
       {/* AVAILABLE MISSIONS TO ACCEPT */}
       <div>
-        <h2 className="text-base font-bold text-white mb-4 flex items-center gap-2">
-          <span>Available Rescue Missions</span>
-          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-950 text-teal-300 border border-teal-800">
-            {availableMissions.length} awaiting courier
-          </span>
-        </h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <h2 className="text-base font-bold text-white flex items-center gap-2">
+            <span>Available Rescue Missions</span>
+            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-950 text-teal-300 border border-teal-800">
+              {sortedAvailableMissions.length} awaiting courier
+            </span>
+          </h2>
 
-        {availableMissions.length === 0 ? (
+          <div className="flex items-center gap-1.5">
+            {(
+              [
+                { key: 'ALL', label: 'All Hubs' },
+                { key: 'INDIA', label: 'India Hubs' },
+                { key: 'GLOBAL', label: 'Global Hubs' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.key}
+                onClick={() => setRegionFilter(opt.key)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  regionFilter === opt.key
+                    ? 'bg-teal-500 text-navy-950'
+                    : 'bg-navy-850 text-slate-300 hover:text-white border border-slate-700/60'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {sortedAvailableMissions.length === 0 ? (
           <div className="card-3d rounded-2xl p-8 text-center text-slate-400 text-xs">
-            No unassigned NGO reservations right now. New missions appear here automatically when an NGO reserves surplus food.
+            No unassigned NGO reservations in this region right now. New missions appear here automatically when an NGO reserves surplus food.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {availableMissions.map((mission) => (
+            {sortedAvailableMissions.map((mission) => (
               <div
                 key={mission.claimId}
                 className="card-3d rounded-2xl p-5 bg-navy-900 border border-teal-500/30 space-y-4"

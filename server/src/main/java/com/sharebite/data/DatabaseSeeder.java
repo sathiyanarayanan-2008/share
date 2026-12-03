@@ -75,6 +75,10 @@ public class DatabaseSeeder implements CommandLineRunner {
                 log.info("Expanding ShareBite network with Indian state hubs and international branches...");
                 seedIndiaAndGlobalExpansion();
             }
+            if (!claimRepository.existsById("clm-in-che-1")) {
+                log.info("Seeding Indian hub courier rescue missions...");
+                seedIndianMissions();
+            }
             log.info("Database already seeded. Owner admin access reconciled.");
             return;
         }
@@ -392,6 +396,9 @@ public class DatabaseSeeder implements CommandLineRunner {
         // 6. Seed Pan-India State Hubs and International Partner Branches
         seedIndiaAndGlobalExpansion();
 
+        // 7. Seed Indian Courier Rescue Missions (4 open + 1 active assigned)
+        seedIndianMissions();
+
         log.info("ShareBite demo data successfully seeded!");
     }
 
@@ -613,6 +620,125 @@ public class DatabaseSeeder implements CommandLineRunner {
         );
         donationRepository.saveAll(expansionDonations);
         log.info("Pan-India (16 cities) and International (8 global chapters) expansion seeded successfully!");
+    }
+
+    private void seedIndianMissions() {
+        Instant now = Instant.now();
+
+        Organisation chennaiOrg = organisationRepository.findById("org-annapoorna-chennai").orElse(null);
+        Organisation blrOrg = organisationRepository.findById("org-in-bengaluru").orElse(null);
+        Organisation mumOrg = organisationRepository.findById("org-in-mumbai").orElse(null);
+        Organisation hydOrg = organisationRepository.findById("org-in-hyd-mission").orElse(
+                organisationRepository.findById("org-in-hyderabad").orElse(null));
+        Organisation delOrg = organisationRepository.findById("org-in-delhi").orElse(null);
+
+        String cheNgoId = chennaiOrg != null ? chennaiOrg.getId() : "org-annapoorna-chennai";
+        String cheNgoName = chennaiOrg != null ? chennaiOrg.getName() : "Annapoorna Food Rescue Trust";
+        String blrNgoId = blrOrg != null ? blrOrg.getId() : "org-in-bengaluru";
+        String blrNgoName = blrOrg != null ? blrOrg.getName() : "Bengaluru Zero-Waste Pantry";
+        String mumNgoId = mumOrg != null ? mumOrg.getId() : "org-in-mumbai";
+        String mumNgoName = mumOrg != null ? mumOrg.getName() : "Sahyadri Community Roti Bank";
+        String hydNgoId = hydOrg != null ? hydOrg.getId() : "org-in-hyderabad";
+        String hydNgoName = hydOrg != null ? hydOrg.getName() : "Deccan Seva Food Bank";
+        String delNgoId = delOrg != null ? delOrg.getId() : "org-in-delhi";
+        String delNgoName = delOrg != null ? delOrg.getName() : "Indraprastha Hunger Relief Hub";
+
+        // 1. Chennai Open Mission (Awaiting Volunteer)
+        Donation donChe = new Donation(
+                "don-in-che-mission", "usr-donor-1", "GreenBite Gourmet Catering",
+                "Adyar Hot Sambar, Mini Idli & Curd Rice Trays",
+                FoodCategory.COOKED_MEALS, 45.0, "portions", 45,
+                now.minus(1, ChronoUnit.HOURS),
+                "Packed fresh in insulated stainless steel cambros (>65C). Vegetarian, peanut-free.",
+                now, now.plus(4, ChronoUnit.HOURS), StorageCondition.HOT_HELD,
+                new Location("Sardar Patel Rd, Adyar, Chennai, Tamil Nadu 600020", 13.0067, 80.2565)
+        );
+        donChe.setStatus(DonationStatus.RESERVED);
+        donChe.setClaimedByNgoId(cheNgoId);
+        donChe.setClaimedByNgoName(cheNgoName);
+        donationRepository.save(donChe);
+        claimRepository.save(new Claim("clm-in-che-1", donChe.getId(), cheNgoId, cheNgoName, 45, true));
+
+        // 2. Bengaluru Open Mission (Awaiting Volunteer)
+        Donation donBlr = new Donation(
+                "don-in-blr-mission", "usr-donor-1", "GreenBite Gourmet Catering",
+                "Corporate Tech-Park Veg Biryani & Pulao Packs",
+                FoodCategory.COOKED_MEALS, 60.0, "boxes", 60,
+                now.minus(1, ChronoUnit.HOURS),
+                "Maintained in insulated food-grade thermal crates (>64C). Sealed single-serve packs.",
+                now, now.plus(5, ChronoUnit.HOURS), StorageCondition.HOT_HELD,
+                new Location("Outer Ring Rd, Bellandur, Bengaluru, Karnataka 560103", 12.9279, 77.6762)
+        );
+        donBlr.setStatus(DonationStatus.RESERVED);
+        donBlr.setClaimedByNgoId(blrNgoId);
+        donBlr.setClaimedByNgoName(blrNgoName);
+        donationRepository.save(donBlr);
+        claimRepository.save(new Claim("clm-in-blr-1", donBlr.getId(), blrNgoId, blrNgoName, 60, true));
+
+        // 3. Mumbai Open Mission (Awaiting Volunteer)
+        Donation donMum = new Donation(
+                "don-in-mum-mission", "usr-donor-1", "GreenBite Gourmet Catering",
+                "Hot Chapati, Dal Makhani & Veg Sabzi Meals",
+                FoodCategory.COOKED_MEALS, 70.0, "portions", 70,
+                now.minus(1, ChronoUnit.HOURS),
+                "Fresh corporate canteen surplus held >65C in hygienic containers.",
+                now, now.plus(4, ChronoUnit.HOURS), StorageCondition.HOT_HELD,
+                new Location("Senapati Bapat Marg, Lower Parel, Mumbai, Maharashtra 400013", 18.9977, 72.8286)
+        );
+        donMum.setStatus(DonationStatus.RESERVED);
+        donMum.setClaimedByNgoId(mumNgoId);
+        donMum.setClaimedByNgoName(mumNgoName);
+        donationRepository.save(donMum);
+        claimRepository.save(new Claim("clm-in-mum-1", donMum.getId(), mumNgoId, mumNgoName, 70, true));
+
+        // 4. Hyderabad Open Mission (Awaiting Volunteer)
+        Donation donHyd = new Donation(
+                "don-in-hyd-mission", "usr-donor-2", "Artisan Crust Bakery",
+                "Millet Bread Loaves, Buns & Fruit Muffin Crates",
+                FoodCategory.BAKERY, 50.0, "pieces", 50,
+                now.minus(2, ChronoUnit.HOURS),
+                "Sealed kraft food bags baked this morning. Ambient dry storage.",
+                now, now.plus(7, ChronoUnit.HOURS), StorageCondition.AMBIENT_DRY,
+                new Location("Road No. 36, Jubilee Hills, Hyderabad, Telangana 500033", 17.4311, 78.4090)
+        );
+        donHyd.setStatus(DonationStatus.RESERVED);
+        donHyd.setClaimedByNgoId(hydNgoId);
+        donHyd.setClaimedByNgoName(hydNgoName);
+        donationRepository.save(donHyd);
+        claimRepository.save(new Claim("clm-in-hyd-1", donHyd.getId(), hydNgoId, hydNgoName, 50, true));
+
+        // 5. New Delhi Active Mission (Assigned to demo Volunteer if present)
+        User volunteer = userRepository.findByEmail("volunteer@sharebite.demo").orElse(null);
+        Donation donDel = new Donation(
+                "don-in-del-mission", "usr-donor-1", "GreenBite Gourmet Catering",
+                "North Indian Thali, Paneer Curry & Tandoori Roti Packs",
+                FoodCategory.COOKED_MEALS, 55.0, "portions", 55,
+                now.minus(1, ChronoUnit.HOURS),
+                "Hot-held meal boxes (>65C). Vegetarian, dairy allergen noted.",
+                now, now.plus(5, ChronoUnit.HOURS), StorageCondition.HOT_HELD,
+                new Location("Pusa Rd, Karol Bagh, New Delhi, Delhi 110005", 28.6442, 77.1889)
+        );
+        donDel.setStatus(DonationStatus.RESERVED);
+        donDel.setClaimedByNgoId(delNgoId);
+        donDel.setClaimedByNgoName(delNgoName);
+
+        Claim claimDel = new Claim("clm-in-del-1", donDel.getId(), delNgoId, delNgoName, 55, true);
+        if (volunteer != null && !pickupRepository.existsById("pk-in-del-1")) {
+            donDel.setAssignedVolunteerId(volunteer.getId());
+            donDel.setAssignedVolunteerName(volunteer.getName());
+            donationRepository.save(donDel);
+            claimRepository.save(claimDel);
+
+            Pickup pickupDel = new Pickup("pk-in-del-1", claimDel.getId(), donDel.getId(), volunteer.getId(), volunteer.getName());
+            pickupDel.setStatus(PickupStatus.ASSIGNED);
+            pickupDel.setNotes("Ready for donor pickup verification in New Delhi");
+            pickupRepository.save(pickupDel);
+        } else {
+            donationRepository.save(donDel);
+            claimRepository.save(claimDel);
+        }
+
+        log.info("Indian hub courier missions seeded: Chennai, Bengaluru, Mumbai, Hyderabad (open) + New Delhi (assigned).");
     }
 
     private User reconcileOwnerAdminAccount() {
