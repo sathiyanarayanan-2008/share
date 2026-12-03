@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { apiCache } from '../services/apiCache';
-import { freeApiService } from '../services/freeApiService';
+import { isColdStartRetryable, normalizeBaseUrl } from '../api/client';
 
 describe('Resilient API Cache & Free API Client Tests', () => {
   beforeEach(() => {
@@ -61,5 +61,39 @@ describe('Resilient API Cache & Free API Client Tests', () => {
 
     expect(result.temperatureC).toBe(20.0);
     expect(result.isHighRiskForFood).toBe(false);
+  });
+
+  it('identifies cold-start retryable requests safely without duplicating non-idempotent writes', () => {
+    expect(
+      isColdStartRetryable({
+        config: { method: 'get', url: '/donations/available' } as any,
+        response: undefined,
+      })
+    ).toBe(true);
+
+    expect(
+      isColdStartRetryable({
+        config: { method: 'post', url: '/auth/login' } as any,
+        response: { status: 503 } as any,
+      })
+    ).toBe(true);
+
+    expect(
+      isColdStartRetryable({
+        config: { method: 'post', url: '/claims/don-1' } as any,
+        response: { status: 503 } as any,
+      })
+    ).toBe(false);
+
+    expect(
+      isColdStartRetryable({
+        config: { method: 'get', url: '/donations/available' } as any,
+        response: { status: 404 } as any,
+      })
+    ).toBe(false);
+
+    expect(normalizeBaseUrl('sharebite-backend-fvhf.onrender.com')).toBe(
+      'https://sharebite-backend-fvhf.onrender.com/api'
+    );
   });
 });

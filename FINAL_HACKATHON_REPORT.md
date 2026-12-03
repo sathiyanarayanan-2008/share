@@ -55,20 +55,21 @@ ShareBite provides a **role-based real-time coordination network** connecting fo
 ## 6. Implemented Features vs. Proposed Future Features
 
 ### A. Implemented & Verified in Current Codebase
-- Role-based JWT authentication (`DONOR`, `NGO`, `VOLUNTEER`, `ADMIN`) with BCrypt password hashing (`AuthService.java`).
-- Exclusive single-owner Admin lock (`ADMIN_EMAIL`), first-time **Create Password** setup (`POST /api/auth/setup-password`), and **Forgot Password** reset via 6-digit SMTP OTP or one-time Backup Recovery Key (`SB-REC-...`) (`AuthController.java`, `LoginPage.tsx`).
+- Role-based JWT authentication (`DONOR`, `NGO`, `VOLUNTEER`, `ADMIN`) with BCrypt password hashing (`AuthService.java`) and HTTP `403 Forbidden` mapping for Spring Security `AccessDeniedException` (`GlobalExceptionHandler.java`).
+- Exclusive single-owner Admin lock (`ADMIN_EMAIL`), completed one-time **Create Password** setup (`setupRequired: false`), and **Forgot Password** reset via 6-digit SMTP OTP or one-time Backup Recovery Key (`SB-REC-...`) (`AuthController.java`, `LoginPage.tsx`).
 - Full donation lifecycle CRUD with state transition guards: `AVAILABLE -> RESERVED -> PICKED_UP -> COMPLETED` (plus `CANCELLED` before pickup) (`DonationService.java`).
 - Atomic reservation locking (`ClaimService.java`) and IDOR protection preventing competitor NGOs or unassigned couriers from altering missions (`IdorAuthorizationAuditTest.java`).
+- Volunteer Available Missions Queue (`GET /api/pickups/available`, India-first sorting and `All Hubs` / `India Hubs` / `Global Hubs` filtering in `VolunteerDashboard.tsx`) plus NGO/Admin volunteer courier dispatch (`GET /api/pickups/volunteers`, `POST /api/pickups/{claimId}/assign`).
 - Deterministic weighted matching engine (`MatchingService.java`) with transparent client UI (`MatchingExplainerModal.tsx`).
-- Interactive Leaflet + OpenStreetMap map (`MapView.tsx`) with custom SVG pins, popups, GPS location detection, fallback presets (`Chennai`, `NYC`), and radius filters (`All`, `2`, `5`, `10`, `20 km`).
+- Interactive Leaflet + OpenStreetMap map (`MapView.tsx` with `isolate z-0` modal stacking protection), defaulting to **All India** (`[21.1458, 79.0882]`) with quick presets (`All India`, `Chennai`, `Bengaluru`, `Mumbai`, `Delhi`, `Global Hubs`) and radius filters (`All`, `2`, `5`, `10`, `20 km`).
+- Pan-India & Global Rescue Network (`DatabaseSeeder.java`): `28` verified NGO hubs across **16 Indian cities** (Chennai, Coimbatore, Bengaluru, Hyderabad, Kochi, Mumbai, Pune, Ahmedabad, New Delhi, Jaipur, Lucknow, Chandigarh, Indore, Kolkata, Bhubaneswar, Guwahati) and **8 international partner chapters** (London, Singapore, Dubai, Toronto, Sydney, Tokyo, Nairobi, Berlin) plus NYC, with seeded Indian courier rescue missions.
 - Smart address autocomplete via **Photon by Komoot** (`SmartAddressInput.tsx`) and live ambient heat/rain cold-chain advisories via **Open-Meteo** (`freeApiService.ts`).
 - Single-use SHA-256 QR handover code generation (`QrModal.tsx`) and verification (`PickupService.java`).
-- Optional server-side Gemini Food Safety Advisory proxy (`ExternalApiProxyController.java`) with deterministic rule fallback when `GEMINI_API_KEY` is omitted.
-- Admin governance desk (`AdminDashboard.tsx`): NGO registration verification (`PENDING -> VERIFIED / REJECTED`), incident/safety report resolution, donation oversight, and 50-event platform audit trail.
+- Cold-start resilience for Render Free Tier (`client.ts` auto-retry + `warmupBackend()` + `ServerWakeBanner.tsx`).
+- Live cloud deployment active across **Vercel** (`https://share-one-pearl.vercel.app`), **Render Docker** (`https://sharebite-backend-fvhf.onrender.com`), and **MongoDB Atlas** (`Cluster0`).
 - Live public aggregate analytics endpoint (`GET /api/donations/public/analytics`) and MongoDB ping health check (`GET /api/health`).
 
 ### B. Proposed Future Enhancements (Not Yet Implemented)
-- Cloud deployment activation on **MongoDB Atlas + Render + Vercel** (configurations are prepared, live cloud provisioning awaits user account login).
 - Native mobile camera barcode/QR scanner (currently uses QR display + copy/paste manual backup token input).
 - Real-time WebSocket / Server-Sent Events push notifications (currently notification counts fetch via REST).
 - Multi-drop route optimization for volunteer couriers handling batched rescues.
@@ -209,7 +210,7 @@ $$\text{Overall Score} = 0.45 \times \text{DistanceScore} + 0.30 \times \text{Ca
   - Loads standard OpenStreetMap raster tiles (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`) with OpenStreetMap attribution.
   - Triggers `map.invalidateSize()` on mount timers (`50 ms`, `200 ms`, `600 ms`), window `resize` events, and selection changes to prevent grey/blank tiles.
 - **Geolocation & Radius Filtering (`client/src/utils/geo.ts`):**
-  - Uses browser `navigator.geolocation.getCurrentPosition` (HTTPS / localhost secure context) and degrades gracefully on permission denial/timeout to transparent preset fallback coordinates (`CHENNAI_FALLBACK [13.0827, 80.2707]` and `NYC_FALLBACK [40.7250, -73.9950]`).
+  - Uses browser `navigator.geolocation.getCurrentPosition` (HTTPS / localhost secure context) and degrades gracefully on permission denial/timeout to pan-India map overview (`INDIA_CENTER [21.1458, 79.0882]`, zoom `5`), `CHENNAI_FALLBACK [13.0827, 80.2707]`, and regional focus presets (`All India`, `Chennai`, `Bengaluru`, `Mumbai`, `Delhi`, `Global Hubs`).
   - Client and server (`/api/donations/available?lat=...&lng=...&radiusKm=...`) filter active listings by Haversine distance (`All`, `2 km`, `5 km`, `10 km`, `20 km`).
 - **Cryptographic QR Handover (`QrModal.tsx`, `PickupService.java`):**
   - Donor/NGO generates a random token (`SB-DONOR_HANDOVER-<8HEX>` or `SB-NGO_DELIVERY-<8HEX>`) rendered as an SVG QR code (`qrcode.react`) with a live 20-minute countdown timer and copyable backup string.
@@ -230,11 +231,11 @@ $$\text{Overall Score} = 0.45 \times \text{DistanceScore} + 0.30 \times \text{Ca
 
 | Suite / Verification | Command / Method | Observed Result |
 | :--- | :--- | :--- |
-| **Backend Unit & Integration Tests** | `cd server; .\mvnw.cmd test package -B` | **PASS (23/23 tests, 0 failures, 0 errors, 0 skipped)** across `AuthControllerTest` (6), `ConcurrencyStressIntegrationTest` (1: 20 simultaneous threads -> 1 success + 19 `409 Conflict`), `DonationConcurrencyClaimTest` (2), `DonationStateTransitionTest` (4), `HandoverTokenSecurityAuditTest` (2), `IdorAuthorizationAuditTest` (2), `MatchingServiceTest` (3), `SecurityPermissionTest` (3). |
-| **Frontend Unit Tests** | `cd client; npx vitest run --reporter=verbose` | **PASS (12/12 tests across 3 files)** — `matching.test.ts` (3), `geo.test.ts` (6), `freeApi.test.ts` (3). |
-| **Production Cloud Frontend (Vercel)** | `https://share-one-pearl.vercel.app` (`/`, `/ngo`, `/login`, bundle check) | **PASS (`HTTP 200`)** — SPA routes refresh cleanly without 404; live JS bundle verified pointing to `sharebite-backend-fvhf.onrender.com`; CORS `Access-Control-Allow-Origin` verified. |
-| **Production Cloud Backend & Atlas DB** | `GET https://sharebite-backend-fvhf.onrender.com/api/health` | **PASS (`HTTP 200`)** — `{"status":"UP","application":"ShareBite API","database":"UP","databaseName":"sharebite"}`; `5` initial available donations and `4` organisations seeded in MongoDB Atlas. |
-| **Live Cloud Security Checks** | Live requests to `sharebite-backend-fvhf.onrender.com` | **PASS (`403 Forbidden`)** — Anonymous `ADMIN` demo login and `ADMIN` self-registration blocked; duplicate claim rejected with `409 Conflict`; `sathyaviji2008@gmail.com` confirmed `setupRequired: true`. |
+| **Backend Unit & Integration Tests** | `.\mvnw.cmd -f server/pom.xml test` | **PASS (26/26 tests, 0 failures, 0 errors, 0 skipped)** across `AuthControllerTest` (6), `ConcurrencyStressIntegrationTest` (1: 20 simultaneous threads -> 1 success + 19 `409 Conflict`), `DonationConcurrencyClaimTest` (2), `DonationStateTransitionTest` (4), `HandoverTokenSecurityAuditTest` (2), `IdorAuthorizationAuditTest` (2), `MatchingServiceTest` (3), `SecurityPermissionTest` (6, including `AccessDeniedException -> 403` and courier dispatch checks). |
+| **Frontend Unit Tests & Build** | `npm --prefix client test -- --run` & `npm --prefix client run build` | **PASS (13/13 Vitest tests across 3 files + TypeScript/Vite build)** — `matching.test.ts` (3), `geo.test.ts` (6), `freeApi.test.ts` (4, including cold-start retry checks). |
+| **Production Cloud Frontend (Vercel)** | `https://share-one-pearl.vercel.app` (`/`, `/ngo`, `/login`, `/volunteer`) | **PASS (`HTTP 200`)** — SPA routes refresh cleanly without 404; live JS bundle verified pointing to `sharebite-backend-fvhf.onrender.com`; CORS `Access-Control-Allow-Origin` verified. |
+| **Production Cloud Backend & Atlas DB** | `GET https://sharebite-backend-fvhf.onrender.com/api/health`, `/organisations`, `/donations/available`, `/pickups/available` | **PASS (`HTTP 200`)** — `{"status":"UP","application":"ShareBite API","database":"UP","databaseName":"sharebite"}`; `28` verified hubs, `14` available donations, `29` total donations, and `10` open courier missions seeded/active in MongoDB Atlas. |
+| **Live Cloud Security Checks** | Live requests to `sharebite-backend-fvhf.onrender.com` | **PASS (`403 Forbidden`)** — Anonymous `ADMIN` demo login and `ADMIN` self-registration blocked; duplicate claim rejected with `409 Conflict`; `sathyaviji2008@gmail.com` confirmed active (`setupRequired: false`). |
 | **Live Cloud End-to-End Rescue Flow** | Live PowerShell E2E against Render + MongoDB Atlas | **PASS** — Donor listing -> NGO match (`MatchScore=89.0`, `DistanceKm=0.1`) -> Atomic `RESERVED` + `409 Conflict` lock -> Volunteer `ASSIGNED` -> Single-use QR handover (`SB-DONOR_HANDOVER-687641E5` -> `COLLECTED`) -> NGO delivery confirm (`CONFIRMED`, Donation `COMPLETED`) -> Analytics updated (`Total=9`, `Completed=2`, `Meals=140`, `Kg=63.0`, `CO2e=157.5`). |
 | **Browser Screenshot Automation** | `browser` subagent (`chrome_devtools` MCP) | **BLOCKED (0 screenshots captured)** — Chrome remote debugging (`C:\Users\User\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`) was unavailable on this host; capture checklist placed in `submission/screenshots/CAPTURE_GUIDE.md`. |
 
@@ -278,9 +279,9 @@ All restricted judge demo accounts use password: `Password123!`
 ## 18. Existing Limitations, Remaining Tasks & Future Enhancements
 
 ### Remaining Pre-Submission Steps for Presenter
-1. **Activate Live Cloud Admin Password:** Visit [`https://share-one-pearl.vercel.app/login`](https://share-one-pearl.vercel.app/login) -> **Create Password** for `sathyaviji2008@gmail.com` and save the one-time **Backup Recovery Key (`SB-REC-...`)**.
-2. **Screenshots Folder (`submission/screenshots/`):** Automated screenshot capture via Chrome DevTools failed (`DevToolsActivePort` missing). Follow `submission/screenshots/CAPTURE_GUIDE.md` while browsing `https://share-one-pearl.vercel.app` to save the 9 live PNGs.
-3. **Render Free-Tier Cold Starts:** Render's free web service sleeps after 15 minutes of inactivity; visit `https://sharebite-backend-fvhf.onrender.com/api/health` ~1 minute before judging so the backend wakes up cleanly (~30–50s cold start).
+1. **Live Cloud Admin Password:** **Completed** (`sathyaviji2008@gmail.com` returned `setupRequired: false` on `/api/auth/setup-status`).
+2. **Keep-Alive Ping for Asynchronous Judging (Optional $0 Setup):** The frontend now includes silent `/api/health` warmup, automatic cold-start retries, and a live `ServerWakeBanner`. For instant (<1s) first response if judging occurs unexpectedly, optionally add a free 10-minute UptimeRobot / cron-job.org monitor pinging `https://sharebite-backend-fvhf.onrender.com/api/health`.
+3. **Screenshots Folder (`submission/screenshots/`):** Capture screenshots of the live site using `submission/screenshots/CAPTURE_GUIDE.md` while browsing `https://share-one-pearl.vercel.app` if your submission form requests image files.
 4. **Email OTP Requires SMTP Credentials:** Without `MAIL_USERNAME` and `MAIL_PASSWORD` configured on Render, **Forgot Password** uses the **Backup Recovery Key (`SB-REC-...`)** instead of sending email OTPs.
 
 ### Future Enhancements
