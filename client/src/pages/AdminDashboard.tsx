@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
-import { ImpactAnalytics, Organisation, Donation, ReportItem, AuditEvent } from '../types';
+import { ImpactAnalytics, Organisation, Donation, ReportItem, AuditEvent, VolunteerSummary } from '../types';
 import { StatCard } from '../components/StatCard';
 import { StatusBadge } from '../components/StatusBadge';
 import {
@@ -28,6 +28,9 @@ export const AdminDashboard: React.FC = () => {
   const [allDonations, setAllDonations] = useState<Donation[]>([]);
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditEvent[]>([]);
+  const [volunteers, setVolunteers] = useState<VolunteerSummary[]>([]);
+  const [selectedVolunteerByDonation, setSelectedVolunteerByDonation] = useState<Record<string, string>>({});
+  const [assigningDonationId, setAssigningDonationId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Status Filter
@@ -36,18 +39,20 @@ export const AdminDashboard: React.FC = () => {
   const fetchAdminData = async () => {
     try {
       setLoading(true);
-      const [anaRes, orgsRes, donsRes, repsRes, logsRes] = await Promise.all([
+      const [anaRes, orgsRes, donsRes, repsRes, logsRes, volsRes] = await Promise.all([
         api.get('/admin/analytics'),
         api.get('/admin/organisations/pending'),
         api.get('/admin/donations'),
         api.get('/admin/reports'),
         api.get('/admin/audit-logs'),
+        api.get('/pickups/volunteers').catch(() => ({ data: [] as VolunteerSummary[] })),
       ]);
       setAnalytics(anaRes.data);
       setPendingOrgs(orgsRes.data);
       setAllDonations(donsRes.data);
       setReports(repsRes.data);
       setAuditLogs(logsRes.data);
+      setVolunteers(volsRes.data || []);
     } catch (err) {
       console.error('Error fetching admin data', err);
     } finally {
@@ -77,6 +82,27 @@ export const AdminDashboard: React.FC = () => {
       fetchAdminData();
     } catch (err) {
       alert('Failed to resolve report');
+    }
+  };
+
+  const handleDispatchVolunteer = async (donationId: string) => {
+    const volunteerId = selectedVolunteerByDonation[donationId] || volunteers[0]?.id;
+    if (!volunteerId) {
+      alert('No registered volunteers available to assign.');
+      return;
+    }
+    try {
+      setAssigningDonationId(donationId);
+      const claimRes = await api.get(`/claims/by-donation/${donationId}`);
+      await api.post(`/pickups/${claimRes.data.id}/assign`, {
+        volunteerId,
+        notes: 'Dispatched by admin console',
+      });
+      await fetchAdminData();
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Failed to assign volunteer');
+    } finally {
+      setAssigningDonationId(null);
     }
   };
 
@@ -365,7 +391,40 @@ export const AdminDashboard: React.FC = () => {
                       <td className="p-3.5 text-teal-300">{d.estimatedServings} servings</td>
                       <td className="p-3.5"><StatusBadge status={d.status} size="sm" /></td>
                       <td className="p-3.5 text-slate-300">{d.claimedByNgoName || '—'}</td>
-                      <td className="p-3.5 text-slate-300">{d.assignedVolunteerName || '—'}</td>
+                      <td className="p-3.5 text-slate-300">
+                        {d.assignedVolunteerName ? (
+                          d.assignedVolunteerName
+                        ) : d.status === 'RESERVED' && volunteers.length > 0 ? (
+                          <div className="flex items-center gap-1.5">
+                            <select
+                              aria-label="Select courier for donation"
+                              value={selectedVolunteerByDonation[d.id] || volunteers[0]?.id || ''}
+                              onChange={(e) =>
+                                setSelectedVolunteerByDonation((prev) => ({
+                                  ...prev,
+                                  [d.id]: e.target.value,
+                                }))
+                              }
+                              className="bg-navy-900 text-[11px] text-slate-200 rounded-lg px-2 py-1 border border-slate-700"
+                            >
+                              {volunteers.map((v) => (
+                                <option key={v.id} value={v.id}>
+                                  {v.name}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              onClick={() => handleDispatchVolunteer(d.id)}
+                              disabled={assigningDonationId === d.id}
+                              className="px-2 py-1 rounded-lg bg-teal-500/20 text-teal-300 hover:bg-teal-500 hover:text-navy-950 font-semibold border border-teal-500/40 text-[11px] disabled:opacity-60"
+                            >
+                              {assigningDonationId === d.id ? '...' : 'Assign'}
+                            </button>
+                          </div>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

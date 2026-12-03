@@ -1,8 +1,10 @@
 package com.sharebite.controller;
 
+import com.sharebite.dto.AvailableMissionDto;
 import com.sharebite.dto.HandoverTokenResponse;
 import com.sharebite.dto.HandoverVerifyRequest;
 import com.sharebite.dto.PickupAssignRequest;
+import com.sharebite.dto.VolunteerSummaryDto;
 import com.sharebite.model.Pickup;
 import com.sharebite.model.PickupStatus;
 import com.sharebite.model.User;
@@ -55,6 +57,18 @@ public class PickupController {
     @PreAuthorize("hasAnyRole('VOLUNTEER', 'ADMIN')")
     public ResponseEntity<List<Pickup>> getMyPickups(@AuthenticationPrincipal User user) {
         return ResponseEntity.ok(pickupService.getPickupsByVolunteer(user.getId()));
+    }
+
+    @GetMapping("/available")
+    @PreAuthorize("hasAnyRole('VOLUNTEER', 'NGO', 'ADMIN')")
+    public ResponseEntity<List<AvailableMissionDto>> getAvailableMissions() {
+        return ResponseEntity.ok(pickupService.getAvailableMissions());
+    }
+
+    @GetMapping("/volunteers")
+    @PreAuthorize("hasAnyRole('NGO', 'ADMIN')")
+    public ResponseEntity<List<VolunteerSummaryDto>> getVolunteers() {
+        return ResponseEntity.ok(pickupService.getVerifiedVolunteers());
     }
 
     @GetMapping("/all")

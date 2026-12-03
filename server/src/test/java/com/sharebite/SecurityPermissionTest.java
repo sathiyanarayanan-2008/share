@@ -1,8 +1,11 @@
 package com.sharebite;
 
+import com.sharebite.dto.AvailableMissionDto;
 import com.sharebite.dto.ClaimRequest;
 import com.sharebite.dto.HandoverTokenResponse;
 import com.sharebite.dto.HandoverVerifyRequest;
+import com.sharebite.dto.PickupAssignRequest;
+import java.util.List;
 import com.sharebite.exception.BadRequestException;
 import com.sharebite.exception.GlobalExceptionHandler;
 import com.sharebite.exception.UnauthorizedException;
@@ -154,5 +157,83 @@ class SecurityPermissionTest {
         ResponseEntity<Map<String, Object>> authDeniedResp = handler.handleAccessDenied(authDenied);
         assertEquals(HttpStatus.FORBIDDEN, authDeniedResp.getStatusCode());
         assertFalse(authDeniedResp.getBody().get("message").toString().toLowerCase().contains("internal server error"));
+    }
+
+    @Test
+    @DisplayName("Available missions only include RESERVED claims without an existing pickup")
+    void testGetAvailableMissionsFiltersAssignedClaims() {
+        Claim openClaim = new Claim("clm-open", "don-open", "org-1", "Hope Pantry", 25, true);
+        Claim takenClaim = new Claim("clm-taken", "don-taken", "org-1", "Hope Pantry", 30, true);
+
+        Donation openDonation = new Donation();
+        openDonation.setId("don-open");
+        openDonation.setTitle("Sourdough Batch");
+        openDonation.setStatus(DonationStatus.RESERVED);
+        openDonation.setDonorId("donor-1");
+        openDonation.setDonorName("Green Bakery");
+        openDonation.setEstimatedServings(25);
+        openDonation.setQuantity(12.0);
+        openDonation.setUnit("boxes");
+        openDonation.setLocation(new Location("Anna Salai, Chennai", 13.06, 80.25));
+
+        when(claimRepository.findByStatus(ClaimStatus.RESERVED)).thenReturn(List.of(openClaim, takenClaim));
+        when(pickupRepository.findByClaimId("clm-open")).thenReturn(Optional.empty());
+        when(pickupRepository.findByClaimId("clm-taken")).thenReturn(Optional.of(new Pickup()));
+        when(donationRepository.findById("don-open")).thenReturn(Optional.of(openDonation));
+
+        Organisation org = new Organisation();
+        org.setId("org-1");
+        org.setAddress("T. Nagar, Chennai");
+        when(organisationRepository.findById("org-1")).thenReturn(Optional.of(org));
+
+        List<AvailableMissionDto> missions = pickupService.getAvailableMissions();
+
+        assertEquals(1, missions.size());
+        assertEquals("clm-open", missions.get(0).getClaimId());
+        assertEquals("Sourdough Batch", missions.get(0).getDonationTitle());
+        assertEquals("T. Nagar, Chennai", missions.get(0).getNgoAddress());
+    }
+
+    @Test
+    @DisplayName("NGO can dispatch a volunteer for its own claim, but cannot dispatch for another NGO claim")
+    void testNgoDispatchVolunteerAuthorization() {
+        Claim myClaim = new Claim("clm-1", "don-1", "org-verified", "Hope Pantry", 20, true);
+        User ngoActor = new User();
+        ngoActor.setId("ngo-usr-1");
+        ngoActor.setName("Maya Coordinator");
+        ngoActor.setRole(Role.NGO);
+        ngoActor.setOrganisationId("org-verified");
+
+        Donation donation = new Donation();
+        donation.setId("don-1");
+        donation.setTitle("Hot Rice Meals");
+        donation.setDonorId("donor-1");
+        donation.setStatus(DonationStatus.RESERVED);
+        donation.setLocation(new Location("Chennai Central", 13.08, 80.27));
+
+        when(claimRepository.findById("clm-1")).thenReturn(Optional.of(myClaim));
+        when(userRepository.findById("ngo-usr-1")).thenReturn(Optional.of(ngoActor));
+        when(userRepository.findById("vol-1")).thenReturn(Optional.of(volunteerUser));
+        when(donationRepository.findById("don-1")).thenReturn(Optional.of(donation));
+        when(pickupRepository.findByClaimId("clm-1")).thenReturn(Optional.empty());
+        when(pickupRepository.save(any(Pickup.class))).thenAnswer(i -> {
+            Pickup p = i.getArgument(0);
+            p.setId("pk-new");
+            return p;
+        });
+
+        Pickup assigned = pickupService.assignVolunteer(
+                "clm-1",
+                new PickupAssignRequest("Dispatched by NGO", "vol-1"),
+                "ngo-usr-1"
+        );
+        assertEquals("vol-1", assigned.getVolunteerId());
+        assertEquals(PickupStatus.ASSIGNED, assigned.getStatus());
+
+        Claim otherClaim = new Claim("clm-other", "don-1", "org-other", "Other Org", 20, true);
+        when(claimRepository.findById("clm-other")).thenReturn(Optional.of(otherClaim));
+        assertThrows(UnauthorizedException.class, () ->
+                pickupService.assignVolunteer("clm-other", new PickupAssignRequest("Dispatch", "vol-1"), "ngo-usr-1")
+        );
     }
 }

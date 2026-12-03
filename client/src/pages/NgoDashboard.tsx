@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
-import { Donation, Claim, MatchingResult, Organisation } from '../types';
+import { Donation, Claim, MatchingResult, Organisation, Pickup, VolunteerSummary } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { FoodSafetyModal } from '../components/FoodSafetyModal';
 import { MatchingExplainerModal } from '../components/MatchingExplainerModal';
@@ -24,7 +24,8 @@ import {
   Check,
   RefreshCw,
   Sparkles,
-  Map as MapIcon
+  Map as MapIcon,
+  Truck
 } from 'lucide-react';
 
 export const NgoDashboard: React.FC = () => {
@@ -32,6 +33,10 @@ export const NgoDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'DISCOVER' | 'CLAIMS' | 'PROFILE'>('DISCOVER');
   const [matchedDonations, setMatchedDonations] = useState<MatchingResult[]>([]);
   const [myClaims, setMyClaims] = useState<Claim[]>([]);
+  const [pickupsByClaimId, setPickupsByClaimId] = useState<Record<string, Pickup>>({});
+  const [volunteers, setVolunteers] = useState<VolunteerSummary[]>([]);
+  const [selectedVolunteerByClaim, setSelectedVolunteerByClaim] = useState<Record<string, string>>({});
+  const [assigningClaimId, setAssigningClaimId] = useState<string | null>(null);
   const [organisation, setOrganisation] = useState<Organisation | null>(null);
   const [loading, setLoading] = useState(true);
   const [showMap, setShowMap] = useState<boolean>(true);
@@ -58,12 +63,23 @@ export const NgoDashboard: React.FC = () => {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const [matchesRes, claimsRes] = await Promise.all([
+      const [matchesRes, claimsRes, pickupsRes, volunteersRes] = await Promise.all([
         api.get('/donations/matches-for-ngo'),
         api.get('/claims/my'),
+        api.get('/pickups/all').catch(() => ({ data: [] as Pickup[] })),
+        api.get('/pickups/volunteers').catch(() => ({ data: [] as VolunteerSummary[] })),
       ]);
       setMatchedDonations(matchesRes.data);
       setMyClaims(claimsRes.data);
+
+      const pickupMap: Record<string, Pickup> = {};
+      (pickupsRes.data || []).forEach((p: Pickup) => {
+        if (p.claimId) pickupMap[p.claimId] = p;
+      });
+      setPickupsByClaimId(pickupMap);
+
+      const volList: VolunteerSummary[] = volunteersRes.data || [];
+      setVolunteers(volList);
 
       if (user?.organisationId) {
         const orgRes = await api.get(`/organisations/${user.organisationId}`);
@@ -140,6 +156,26 @@ export const NgoDashboard: React.FC = () => {
       fetchDashboardData();
     } catch (err: any) {
       alert(err.response?.data?.message || 'Could not cancel claim');
+    }
+  };
+
+  const handleDispatchVolunteer = async (claimId: string) => {
+    const volunteerId = selectedVolunteerByClaim[claimId] || volunteers[0]?.id;
+    if (!volunteerId) {
+      alert('No registered volunteer couriers found.');
+      return;
+    }
+    try {
+      setAssigningClaimId(claimId);
+      await api.post(`/pickups/${claimId}/assign`, {
+        volunteerId,
+        notes: 'Dispatched by NGO coordinator',
+      });
+      await fetchDashboardData();
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Could not assign volunteer courier');
+    } finally {
+      setAssigningClaimId(null);
     }
   };
 
@@ -396,18 +432,32 @@ export const NgoDashboard: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-4">
-              {myClaims.map((claim) => (
+              {myClaims.map((claim) => {
+                const assignedPickup = pickupsByClaimId[claim.id];
+                const defaultVolunteerId = selectedVolunteerByClaim[claim.id] || volunteers[0]?.id || '';
+
+                return (
                 <div
                   key={claim.id}
                   className="card-3d rounded-2xl p-5 bg-navy-900 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4"
                 >
                   <div className="space-y-1.5 max-w-xl">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge status={claim.status} size="sm" />
                       <span className="text-xs font-mono text-slate-400">Claim ID: {claim.id}</span>
                       <span className="text-[11px] text-slate-500">
                         Reserved: {new Date(claim.reservedAt).toLocaleTimeString()}
                       </span>
+                      {assignedPickup ? (
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-950/70 text-emerald-300 border border-emerald-700/50 flex items-center gap-1">
+                          <Truck className="w-3 h-3" />
+                          <span>Courier: {assignedPickup.volunteerName}</span>
+                        </span>
+                      ) : claim.status === 'RESERVED' ? (
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-950/70 text-amber-300 border border-amber-700/50">
+                          Awaiting Courier Assignment
+                        </span>
+                      ) : null}
                     </div>
 
                     <h3 className="text-base font-bold text-white">
@@ -421,6 +471,36 @@ export const NgoDashboard: React.FC = () => {
 
                   {/* Actions based on lifecycle status */}
                   <div className="flex flex-wrap items-center gap-2">
+                    {claim.status === 'RESERVED' && !assignedPickup && volunteers.length > 0 && (
+                      <div className="flex items-center gap-1.5 bg-navy-950 border border-slate-700/80 rounded-xl p-1">
+                        <select
+                          aria-label="Select volunteer courier"
+                          value={defaultVolunteerId}
+                          onChange={(e) =>
+                            setSelectedVolunteerByClaim((prev) => ({
+                              ...prev,
+                              [claim.id]: e.target.value,
+                            }))
+                          }
+                          className="bg-navy-900 text-xs text-slate-200 rounded-lg px-2 py-1.5 border border-slate-700 focus:outline-none"
+                        >
+                          {volunteers.map((v) => (
+                            <option key={v.id} value={v.id}>
+                              {v.name}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          onClick={() => handleDispatchVolunteer(claim.id)}
+                          disabled={assigningClaimId === claim.id}
+                          className="btn-3d-primary px-3 py-1.5 rounded-lg text-xs font-bold text-navy-950 flex items-center gap-1 disabled:opacity-60"
+                        >
+                          <Truck className="w-3.5 h-3.5" />
+                          <span>{assigningClaimId === claim.id ? 'Assigning...' : 'Assign Courier'}</span>
+                        </button>
+                      </div>
+                    )}
+
                     {/* If In Transit or Delivered, NGO can generate Delivery Receipt QR Code */}
                     {claim.status === 'IN_TRANSIT' && (
                       <button
@@ -462,7 +542,8 @@ export const NgoDashboard: React.FC = () => {
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

@@ -1,8 +1,10 @@
 package com.sharebite.service;
 
+import com.sharebite.dto.AvailableMissionDto;
 import com.sharebite.dto.HandoverTokenResponse;
 import com.sharebite.dto.HandoverVerifyRequest;
 import com.sharebite.dto.PickupAssignRequest;
+import com.sharebite.dto.VolunteerSummaryDto;
 import com.sharebite.exception.BadRequestException;
 import com.sharebite.exception.InvalidStateTransitionException;
 import com.sharebite.exception.ResourceNotFoundException;
@@ -10,6 +12,7 @@ import com.sharebite.exception.UnauthorizedException;
 import com.sharebite.model.*;
 import com.sharebite.repository.ClaimRepository;
 import com.sharebite.repository.DonationRepository;
+import com.sharebite.repository.OrganisationRepository;
 import com.sharebite.repository.PickupRepository;
 import com.sharebite.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -30,6 +33,7 @@ public class PickupService {
     private final ClaimRepository claimRepository;
     private final DonationRepository donationRepository;
     private final UserRepository userRepository;
+    private final OrganisationRepository organisationRepository;
     private final AuditService auditService;
     private final NotificationService notificationService;
 
@@ -37,25 +41,48 @@ public class PickupService {
                          ClaimRepository claimRepository,
                          DonationRepository donationRepository,
                          UserRepository userRepository,
+                         OrganisationRepository organisationRepository,
                          AuditService auditService,
                          NotificationService notificationService) {
         this.pickupRepository = pickupRepository;
         this.claimRepository = claimRepository;
         this.donationRepository = donationRepository;
         this.userRepository = userRepository;
+        this.organisationRepository = organisationRepository;
         this.auditService = auditService;
         this.notificationService = notificationService;
     }
 
-    public Pickup assignVolunteer(String claimId, PickupAssignRequest request, String volunteerUserId) {
+    public Pickup assignVolunteer(String claimId, PickupAssignRequest request, String actingUserId) {
         Claim claim = claimRepository.findById(claimId)
                 .orElseThrow(() -> new ResourceNotFoundException("Claim not found with id: " + claimId));
 
-        User volunteer = userRepository.findById(volunteerUserId)
-                .orElseThrow(() -> new ResourceNotFoundException("Volunteer user not found"));
+        User actor = userRepository.findById(actingUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        if (volunteer.getRole() != Role.VOLUNTEER && volunteer.getRole() != Role.NGO && volunteer.getRole() != Role.ADMIN) {
-            throw new UnauthorizedException("Only registered volunteers, NGOs, or admins can claim pickups");
+        if (actor.getRole() != Role.VOLUNTEER && actor.getRole() != Role.NGO && actor.getRole() != Role.ADMIN) {
+            throw new UnauthorizedException("Only registered volunteers, NGOs, or admins can assign pickups");
+        }
+
+        boolean ownsNgoClaim = claim.getNgoId() != null && (
+                claim.getNgoId().equals(actor.getId()) ||
+                (actor.getOrganisationId() != null && claim.getNgoId().equals(actor.getOrganisationId()))
+        );
+        if (actor.getRole() == Role.NGO && !ownsNgoClaim) {
+            throw new UnauthorizedException("NGOs can only dispatch couriers for their own claims");
+        }
+
+        User volunteer = actor;
+        String requestedVolunteerId = request != null ? request.getVolunteerId() : null;
+        if (requestedVolunteerId != null && !requestedVolunteerId.isBlank() && !requestedVolunteerId.equals(actor.getId())) {
+            if (actor.getRole() != Role.NGO && actor.getRole() != Role.ADMIN) {
+                throw new UnauthorizedException("Only NGOs or admins can assign a mission to another volunteer");
+            }
+            volunteer = userRepository.findById(requestedVolunteerId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Selected volunteer not found"));
+            if (volunteer.getRole() != Role.VOLUNTEER) {
+                throw new BadRequestException("Selected user is not a registered volunteer courier");
+            }
         }
 
         Donation donation = donationRepository.findById(claim.getDonationId())
@@ -65,29 +92,44 @@ public class PickupService {
             throw new InvalidStateTransitionException("Cannot assign pickup to donation in status: " + donation.getStatus());
         }
 
-        // Check if existing pickup exists
-        Pickup pickup = pickupRepository.findByClaimId(claimId)
-                .orElse(new Pickup(null, claimId, donation.getId(), volunteer.getId(), volunteer.getName()));
+        Pickup existingPickup = pickupRepository.findByClaimId(claimId).orElse(null);
+        if (existingPickup != null && existingPickup.getStatus() != PickupStatus.FAILED) {
+            if (existingPickup.getVolunteerId() != null && !existingPickup.getVolunteerId().equals(volunteer.getId())) {
+                if (actor.getRole() == Role.VOLUNTEER) {
+                    throw new BadRequestException("This mission is already assigned to another courier");
+                }
+                if (existingPickup.getStatus() != PickupStatus.ASSIGNED) {
+                    throw new InvalidStateTransitionException("Cannot reassign pickup once in status: " + existingPickup.getStatus());
+                }
+            }
+        }
+
+        Pickup pickup = existingPickup != null
+                ? existingPickup
+                : new Pickup(null, claimId, donation.getId(), volunteer.getId(), volunteer.getName());
 
         pickup.setVolunteerId(volunteer.getId());
         pickup.setVolunteerName(volunteer.getName());
         pickup.setStatus(PickupStatus.ASSIGNED);
-        pickup.setNotes(request.getNotes());
+        if (request != null && request.getNotes() != null) {
+            pickup.setNotes(request.getNotes());
+        }
         Pickup savedPickup = pickupRepository.save(pickup);
 
         donation.setAssignedVolunteerId(volunteer.getId());
         donation.setAssignedVolunteerName(volunteer.getName());
         donationRepository.save(donation);
 
-        auditService.logEvent(volunteer.getId(), volunteer.getName(), volunteer.getRole().name(),
+        auditService.logEvent(actor.getId(), actor.getName(), actor.getRole().name(),
                 "PICKUP", savedPickup.getId(), "ASSIGNED",
-                "Volunteer assigned to pickup donation '" + donation.getTitle() + "'");
+                "Volunteer " + volunteer.getName() + " assigned to pickup donation '" + donation.getTitle() + "'");
 
         notificationService.sendNotification(donation.getDonorId(), "Volunteer Assigned",
                 volunteer.getName() + " has been assigned to pick up your donation '" + donation.getTitle() + "'.", "PICKUP");
 
+        String pickupAddress = donation.getLocation() != null ? donation.getLocation().getAddress() : "declared pickup location";
         notificationService.sendNotification(volunteer.getId(), "Pickup Assigned",
-                "You are assigned to pick up '" + donation.getTitle() + "' from " + donation.getLocation().getAddress() + ".", "PICKUP");
+                "You are assigned to pick up '" + donation.getTitle() + "' from " + pickupAddress + ".", "PICKUP");
 
         return savedPickup;
     }
@@ -243,6 +285,57 @@ public class PickupService {
 
     public List<Pickup> getPickupsByVolunteer(String volunteerId) {
         return pickupRepository.findByVolunteerId(volunteerId);
+    }
+
+    public List<AvailableMissionDto> getAvailableMissions() {
+        List<Claim> reservedClaims = claimRepository.findByStatus(ClaimStatus.RESERVED);
+        return reservedClaims.stream()
+                .filter(claim -> pickupRepository.findByClaimId(claim.getId()).isEmpty())
+                .map(claim -> {
+                    Donation donation = donationRepository.findById(claim.getDonationId()).orElse(null);
+                    if (donation == null || donation.getStatus() != DonationStatus.RESERVED) {
+                        return null;
+                    }
+                    AvailableMissionDto dto = new AvailableMissionDto();
+                    dto.setClaimId(claim.getId());
+                    dto.setDonationId(donation.getId());
+                    dto.setDonationTitle(donation.getTitle());
+                    dto.setFoodCategory(donation.getFoodCategory());
+                    dto.setEstimatedServings(donation.getEstimatedServings());
+                    dto.setQuantity(donation.getQuantity());
+                    dto.setUnit(donation.getUnit());
+                    dto.setStorageConditions(donation.getStorageConditions());
+                    dto.setDonorName(donation.getDonorName());
+                    if (donation.getLocation() != null) {
+                        dto.setPickupAddress(donation.getLocation().getAddress());
+                        dto.setPickupLatitude(donation.getLocation().getLatitude());
+                        dto.setPickupLongitude(donation.getLocation().getLongitude());
+                    }
+                    dto.setPickupDeadline(donation.getPickupDeadline());
+                    dto.setNgoId(claim.getNgoId());
+                    dto.setNgoName(claim.getNgoName());
+                    if (organisationRepository != null && claim.getNgoId() != null) {
+                        organisationRepository.findById(claim.getNgoId())
+                                .ifPresent(org -> dto.setNgoAddress(org.getAddress()));
+                    }
+                    dto.setAllocatedServings(claim.getAllocatedServings());
+                    dto.setReservedAt(claim.getReservedAt());
+                    return dto;
+                })
+                .filter(java.util.Objects::nonNull)
+                .toList();
+    }
+
+    public List<VolunteerSummaryDto> getVerifiedVolunteers() {
+        return userRepository.findByRole(Role.VOLUNTEER).stream()
+                .map(v -> new VolunteerSummaryDto(
+                        v.getId(),
+                        v.getName(),
+                        v.getEmail(),
+                        v.getPhone(),
+                        v.getVerificationStatus()
+                ))
+                .toList();
     }
 
     public List<Pickup> getAllPickups() {

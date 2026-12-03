@@ -71,6 +71,35 @@ export interface Pickup {
   createdAt: string;
 }
 
+export interface AvailableMission {
+  claimId: string;
+  donationId: string;
+  donationTitle: string;
+  foodCategory: FoodCategory;
+  estimatedServings: number;
+  quantity: number;
+  unit: string;
+  storageConditions: StorageCondition;
+  donorName: string;
+  pickupAddress: string;
+  pickupLatitude?: number;
+  pickupLongitude?: number;
+  pickupDeadline?: string;
+  ngoId: string;
+  ngoName: string;
+  ngoAddress?: string;
+  allocatedServings: number;
+  reservedAt: string;
+}
+
+export interface VolunteerSummary {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  verificationStatus: VerificationStatus;
+}
+
 export interface Organisation {
   id: string;
   name: string;

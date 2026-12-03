@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
-import { Pickup, Donation } from '../types';
+import { Pickup, Donation, AvailableMission } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import {
   Truck,
@@ -15,15 +15,19 @@ import {
   AlertTriangle,
   RefreshCw,
   PackageCheck,
-  KeyRound
+  KeyRound,
+  Building2,
+  Package
 } from 'lucide-react';
 
 export const VolunteerDashboard: React.FC = () => {
   const { user } = useAuth();
   const [myPickups, setMyPickups] = useState<Pickup[]>([]);
-  const [allPickups, setAllPickups] = useState<Pickup[]>([]);
+  const [availableMissions, setAvailableMissions] = useState<AvailableMission[]>([]);
   const [donationsMap, setDonationsMap] = useState<Record<string, Donation>>({});
   const [loading, setLoading] = useState(true);
+  const [assigningClaimId, setAssigningClaimId] = useState<string | null>(null);
+  const [missionBanner, setMissionBanner] = useState<string | null>(null);
 
   // Verification modal / input
   const [verifyingPickup, setVerifyingPickup] = useState<Pickup | null>(null);
@@ -36,21 +40,39 @@ export const VolunteerDashboard: React.FC = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [myRes, allRes, donRes] = await Promise.all([
+      const [myRes, availRes, donRes] = await Promise.all([
         api.get('/pickups/my'),
-        api.get('/pickups/all'),
-        api.get('/donations/available'),
+        api.get('/pickups/available').catch(() => ({ data: [] as AvailableMission[] })),
+        api.get('/donations/available').catch(() => ({ data: [] as Donation[] })),
       ]);
 
-      setMyPickups(myRes.data);
-      setAllPickups(allRes.data);
+      const pickups: Pickup[] = myRes.data || [];
+      const openMissions: AvailableMission[] = availRes.data || [];
+      setMyPickups(pickups);
+      setAvailableMissions(openMissions);
 
-      // Also fetch details for donations involved
-      const allDons = await api.get('/admin/donations').catch(() => donRes);
       const map: Record<string, Donation> = {};
-      allDons.data.forEach((d: Donation) => {
+      (donRes.data || []).forEach((d: Donation) => {
         map[d.id] = d;
       });
+
+      const missingDonationIds = Array.from(
+        new Set(pickups.map((p) => p.donationId).filter((id) => id && !map[id]))
+      );
+      if (missingDonationIds.length > 0) {
+        const fetched = await Promise.all(
+          missingDonationIds.map((id) =>
+            api
+              .get(`/donations/${id}`)
+              .then((r) => r.data as Donation)
+              .catch(() => null)
+          )
+        );
+        fetched.forEach((d) => {
+          if (d?.id) map[d.id] = d;
+        });
+      }
+
       setDonationsMap(map);
     } catch (err) {
       console.error('Error loading pickups', err);
@@ -63,12 +85,21 @@ export const VolunteerDashboard: React.FC = () => {
     fetchData();
   }, []);
 
-  const handleAssignToMe = async (claimId: string) => {
+  const handleAssignToMe = async (claimId: string, title?: string) => {
     try {
+      setAssigningClaimId(claimId);
+      setMissionBanner(null);
       await api.post(`/pickups/${claimId}/assign`, { notes: 'Accepted by volunteer courier' });
-      fetchData();
+      setMissionBanner(
+        title
+          ? `Mission accepted: "${title}" is now in Your Active Rescue Runs.`
+          : 'Mission accepted and added to Your Active Rescue Runs.'
+      );
+      await fetchData();
     } catch (err: any) {
       alert(err.response?.data?.message || 'Could not assign pickup');
+    } finally {
+      setAssigningClaimId(null);
     }
   };
 
@@ -113,18 +144,32 @@ export const VolunteerDashboard: React.FC = () => {
           <p className="text-xs text-slate-400 mt-1">
             Volunteer Courier: <strong className="text-white">{user?.name}</strong> &bull;
             Missions Completed: <strong className="text-emerald-400">{completedCount}</strong> &bull;
-            Active Handover Tasks: <strong className="text-amber-400">{activePickups.length}</strong>
+            Active Handover Tasks: <strong className="text-amber-400">{activePickups.length}</strong> &bull;
+            Open Dispatch Queue: <strong className="text-teal-400">{availableMissions.length}</strong>
           </p>
         </div>
 
         <button
           onClick={fetchData}
-          className="p-2 rounded-xl bg-navy-850 hover:bg-navy-800 text-slate-300 hover:text-white border border-slate-700 text-xs flex items-center gap-1.5 self-start"
+          disabled={loading}
+          className="p-2 rounded-xl bg-navy-850 hover:bg-navy-800 text-slate-300 hover:text-white border border-slate-700 text-xs flex items-center gap-1.5 self-start disabled:opacity-60"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh Missions</span>
         </button>
       </div>
+
+      {missionBanner && (
+        <div className="p-3.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+            <span>{missionBanner}</span>
+          </div>
+          <button onClick={() => setMissionBanner(null)} className="text-emerald-400 hover:text-white">
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* ACTIVE MISSIONS IN PROGRESS */}
       <div>
@@ -228,6 +273,84 @@ export const VolunteerDashboard: React.FC = () => {
                 </div>
               );
             })}
+          </div>
+        )}
+      </div>
+
+      {/* AVAILABLE MISSIONS TO ACCEPT */}
+      <div>
+        <h2 className="text-base font-bold text-white mb-4 flex items-center gap-2">
+          <span>Available Rescue Missions</span>
+          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-950 text-teal-300 border border-teal-800">
+            {availableMissions.length} awaiting courier
+          </span>
+        </h2>
+
+        {availableMissions.length === 0 ? (
+          <div className="card-3d rounded-2xl p-8 text-center text-slate-400 text-xs">
+            No unassigned NGO reservations right now. New missions appear here automatically when an NGO reserves surplus food.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {availableMissions.map((mission) => (
+              <div
+                key={mission.claimId}
+                className="card-3d rounded-2xl p-5 bg-navy-900 border border-teal-500/30 space-y-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge status="RESERVED" size="sm" />
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-navy-850 text-slate-300 border border-slate-700">
+                      {mission.foodCategory?.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-mono text-slate-500">Claim: {mission.claimId}</span>
+                </div>
+
+                <div>
+                  <h3 className="text-base font-bold text-white">{mission.donationTitle}</h3>
+                  <p className="text-xs text-slate-300 mt-1">
+                    Volume: <strong className="text-teal-300">{mission.allocatedServings || mission.estimatedServings} servings</strong> ({mission.quantity} {mission.unit}) &bull; Storage: <strong className="text-emerald-400">{mission.storageConditions}</strong>
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-navy-950 border border-slate-800 space-y-2 text-xs">
+                  <div className="flex items-start gap-2 text-slate-300">
+                    <Package className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <span className="text-[10px] uppercase text-slate-500 block">Pickup From Donor</span>
+                      <strong className="text-white">{mission.donorName}</strong>
+                      <span className="text-slate-400 block">{mission.pickupAddress}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2 text-slate-300 pt-1.5 border-t border-slate-800/70">
+                    <Building2 className="w-3.5 h-3.5 text-teal-400 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <span className="text-[10px] uppercase text-slate-500 block">Deliver To NGO</span>
+                      <strong className="text-teal-300">{mission.ngoName}</strong>
+                      {mission.ngoAddress && <span className="text-slate-400 block">{mission.ngoAddress}</span>}
+                    </div>
+                  </div>
+                  {mission.pickupDeadline && (
+                    <div className="flex items-center gap-1.5 text-[11px] text-amber-300 pt-1 border-t border-slate-800/70">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>Pickup Before: {new Date(mission.pickupDeadline).toLocaleString()}</span>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  onClick={() => handleAssignToMe(mission.claimId, mission.donationTitle)}
+                  disabled={assigningClaimId === mission.claimId}
+                  className="w-full btn-3d-primary py-2.5 rounded-xl text-xs font-bold text-navy-950 flex items-center justify-center gap-1.5 disabled:opacity-60"
+                >
+                  <Truck className="w-4 h-4" />
+                  <span>
+                    {assigningClaimId === mission.claimId ? 'Assigning Mission...' : 'Accept Mission ->'}
+                  </span>
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </div>
